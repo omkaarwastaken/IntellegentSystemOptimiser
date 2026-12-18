@@ -1,25 +1,37 @@
-# 03 - Background Process Intelligence
+# Background Process Intelligence (advanced)
 
-Read-only by default. Enumerates processes, scores each with an offline reputation tier (Authenticode
-signature + path heuristic), resolves a plain-English description, and can sample CPU/RAM history. Closing a
-process is confirmation-gated and graceful-first (WM_CLOSE, then a *separate* confirmation before
-TerminateProcess), reusing `Shared.ProcessSafety.GracefulProcessTerminator`. That refuses anything
-`SystemProcessGuard` protects: Windows, security software, drivers, background programs from Microsoft, and anything
-it can't identify.
+Shows what's running on your PC, who made it, and whether anything about it looks unusual. Most people only need
+**Unused apps** in [Utility Suite](../README.md).
 
-## Subcommands
-- (none) - list processes with reputation tier + description (read-only)
-- `history <processName>` - sample CPU%/working set for 30s
-- `close <pid>` - graceful-then-confirmed-forced close
+## Running it
 
-## What's a sketch vs. production-ready
-- **Solid / real:** process enumeration, Authenticode-based reputation scoring, description resolution,
-  graceful/forced close flow.
-- **TODO, flagged in code:** wiring `VirusTotalHashReputationProvider` into the default `list` output (it's
-  built and cached/rate-limit-aware, but deliberately NOT called automatically, since it's the only network
-  call in the suite - needs an explicit opt-in flag once you decide how you want to gate it); the
-  `AuthenticodeSignatureVerifier` P/Invoke (lives in Shared) should get a real test pass on a few known-signed
-  and known-unsigned binaries before you trust its output.
+Build the suite first, as described in the [main README](../README.md#install-it). Then, from the main folder:
 
-## Sources
-See the main research doc (`windows-utility-research.md`) section 3 for the full source list this was built from.
+```powershell
+dotnet run --project "03 - Background Process Intelligence"
+```
+
+Type a number and press Enter, or `0` to leave. To skip the menu, add a command:
+`dotnet run --project "03 - Background Process Intelligence" -- scan`
+
+| Menu | Command | What it does |
+| --- | --- | --- |
+| 1 | `scan` | Watches for 2 minutes, then offers to close idle background apps |
+| 2 | (menu only) | Lists everything running, with a description and suspicion level. Changes nothing |
+| 3 | `history <name>` | Records one program's processor and memory use for 30 seconds. Changes nothing |
+| 4 | `close <pid>` | Closes one program by its ID number, shown in the list and in Task Manager under **Details** |
+
+Closing needs you to type `CLOSE`. If the program doesn't respond, forcing it needs a separate `FORCE`, which can lose
+unsaved work. Anything else cancels.
+
+## Good to know
+
+- **The suspicion level is only a hint,** based on the program's digital signature and where it's stored. A high level doesn't
+  prove a program is harmful. If you're worried, run a virus scan.
+- It refuses to close Windows, security software, drivers, background programs from Microsoft, and anything it can't
+  identify. The rules are in `Shared\ProcessSafety`.
+- Nothing is sent online. The code includes a VirusTotal lookup, but it isn't switched on.
+
+## Still to do
+
+- A way to opt in to the VirusTotal lookup

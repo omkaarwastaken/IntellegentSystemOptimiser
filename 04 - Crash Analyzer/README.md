@@ -1,30 +1,38 @@
-# 04 - Crash Analyzer
+# Crash Analyzer (advanced)
 
-Purely read-only forensics - the lowest-risk component of the four. Lists and analyzes minidumps, correlates
-Event Viewer entries and Reliability Monitor history around the crash time, and produces a plain-English report
-(bug check -> cause -> faulting driver -> recommended next step), the way WhoCrashed/BlueScreenView do.
+Explains why Windows or an app crashed, using the crash files ("minidumps") that Windows saves. **It only looks: it never
+repairs anything.** Most people only need **PC health** in [Utility Suite](../README.md).
 
-Running with no arguments shows an interactive menu (list dumps / generate a report), both read-only.
+## Running it
 
-## Subcommands
-- (none) - list minidumps found in both `C:\Windows\Minidump` (kernel/BSOD dumps) and `%LOCALAPPDATA%\CrashDumps`
-  (WER LocalDumps - where ordinary application crashes land; these never show up in `C:\Windows\Minidump`)
-- `report <dumpPath>` - full analysis + correlated events + reliability context + plain-English summary. Handles
-  both kernel dumps (bug check code) and application-crash dumps (faulting module/bucket ID, no bug check) -
-  both get correlated events and reliability history, not just the kernel case.
+Build the suite first, as described in the [main README](../README.md#install-it). Then, from the main folder:
 
-## Requirements
-- `cdb.exe` (Windows SDK "Debugging Tools for Windows" component) must be installed for full analysis; without
-  it, `report` explains what's missing instead of failing silently.
-- First-use symbol resolution needs internet access to Microsoft's public symbol server; subsequent runs reuse
-  the local cache (`_NT_SYMBOL_PATH`, defaults to `C:\SymbolCache`).
+```powershell
+dotnet run --project "04 - Crash Analyzer"
+```
 
-## What's a sketch vs. production-ready
-- **Solid / real:** minidump listing, cdb.exe invocation + regex extraction of bug check/module/bucket ID,
-  Event Viewer correlation via `Get-WinEvent`, Reliability Monitor reads, the bug-check-to-plain-English catalog.
-- **TODO, flagged in code:** the cdb output-parsing regexes are a starting point - worth widening against a
-  handful of real dumps, since `!analyze -v` formatting varies a bit by bug check type; a fallback DbgHelp-based
-  in-process analyzer for machines without the Windows SDK installed.
+1. Choose **1** to list the crash files. Those in `C:\Windows\Minidump` are Windows blue screens, and those in
+   `%LOCALAPPDATA%\CrashDumps` are app crashes.
+2. Copy the full path of the one you want, usually the newest.
+3. Choose **2**, paste the path, and press Enter. The report gives the likely cause and what to do next.
 
-## Sources
-See the main research doc (`windows-utility-research.md`) section 4 for the full source list this was built from.
+To skip the menu: `dotnet run --project "04 - Crash Analyzer" -- report "C:\Windows\Minidump\example.dmp"`
+
+**No files listed?** Either nothing has crashed, or Windows isn't set to save crash files.
+
+**Can't open a blue screen file?** Run it as administrator: right-click the Start button, choose **Terminal (Admin)**, go
+to the main folder, and run the same command.
+
+## One extra tool for full reports
+
+Full reports need Microsoft's free **Debugging Tools for Windows**. Download the
+[Windows SDK](https://developer.microsoft.com/windows/downloads/windows-sdk/), and tick only **Debugging Tools for
+Windows** during setup. Without it, the report tells you what's missing.
+
+The first report needs the internet and can be slow, because it downloads information from Microsoft into
+`C:\SymbolCache`. You can delete that folder at any time.
+
+## Still to do
+
+- Testing against more kinds of crash file
+- A way to read crash files without the extra tool

@@ -1,0 +1,22 @@
+UTILITY SUITE
+
+A simple app that helps you keep your PC healthy.
+For 64-bit Windows 10 or 11. There is nothing else to install.
+
+TO START
+1. If you are reading this inside the ZIP file, close it, right-click the ZIP,
+   and choose Extract All. Pick a folder you'll keep, such as Documents.
+2. Double-click UtilitySuite.exe. Keep it in the same folder as its other files.
+3. Click "Check my PC". It only looks. Nothing is changed.
+
+IF WINDOWS SAYS "WINDOWS PROTECTED YOUR PC"
+Windows shows this for apps it doesn't know yet, and this one isn't signed
+with a paid certificate. If you downloaded it from the page below, click
+More info, then Run anyway. If it came from anywhere else, delete it and
+download it from that page instead.
+
+HELP, UPDATES AND HOW TO UNDO THINGS
+https://github.com/omkaarwastaken/IntellegentSystemOptimiser
+
+THE GOLDEN RULE
+If you don't recognise something, leave it alone.

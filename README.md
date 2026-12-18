@@ -5,6 +5,8 @@ signs of trouble, explains them in plain words, and lets you decide what to do. 
 
 ![The home screen after checking a PC](docs/home.png)
 
+### [Download Utility Suite](https://github.com/omkaarwastaken/IntellegentSystemOptimiser/releases/latest/download/UtilitySuite.zip)
+
 **New here?** [Install it](#install-it), then follow [Your first five minutes](#your-first-five-minutes).
 
 - [What you need](#what-you-need)
@@ -21,42 +23,24 @@ signs of trouble, explains them in plain words, and lets you decide what to do. 
 
 ## What you need
 
-- A PC with 64-bit **Windows 10 or 11**. It has been tested on Windows 11 only.
-- The free **.NET 10 SDK** from Microsoft, which turns the code here into an app.
-- An internet connection the first time you build it.
+A PC with 64-bit **Windows 10 or 11**. It has been tested on Windows 11 only. There is nothing else to install.
 
 You don't need to be an administrator to open the app. Windows asks for permission for the few jobs that need it.
 
 ## Install it
 
-There is no ready-made installer. You download the code and build the app once, which takes a few minutes.
+1. **[Download UtilitySuite.zip](https://github.com/omkaarwastaken/IntellegentSystemOptimiser/releases/latest/download/UtilitySuite.zip)**
+   (about 60 MB). This link always gives you the newest version.
+2. **Unpack it.** Right-click the ZIP file, choose **Extract All**, and pick a folder you'll keep, such as Documents.
+3. **Open it.** In the unpacked folder, double-click `UtilitySuite.exe`.
 
-1. **Install the .NET 10 SDK.** Go to <https://dotnet.microsoft.com/download/dotnet/10.0>. Under **SDK**, choose the
-   Windows **x64** installer, run it, and follow the steps.
-2. **Download Utility Suite.** At the top of this GitHub page, click the green **Code** button, then **Download ZIP**.
-3. **Unpack it.** Right-click the ZIP file, choose **Extract All**, and pick a folder you'll keep, such as Documents.
-   Don't use Downloads or a temporary folder.
-4. **Open a command window there.** Open the unpacked folder so you can see `UtilitySuite.sln`. Click the address bar at
-   the top, type `powershell`, and press Enter.
-5. **Build it.** Paste this line and press Enter:
+**If Windows says "Windows protected your PC",** click **More info**, then **Run anyway**. Windows shows this for apps it
+doesn't know yet, and this one isn't signed with a paid certificate. Only do this if you downloaded it from this page.
 
-   ```powershell
-   dotnet build UtilitySuite.sln -c Release
-   ```
+**To open it next time,** right-click `UtilitySuite.exe` and choose **Show more options > Send to > Desktop (create
+shortcut)**. Don't move the file itself, because it needs the files around it.
 
-   Wait for **Build succeeded**. Yellow warnings saying `net6.0` is out of support are expected.
-6. **Open it.** Paste this line and press Enter:
-
-   ```powershell
-   .\UtilitySuite\bin\Release\net10.0-windows\UtilitySuite.exe
-   ```
-
-**To open it next time,** go to `UtilitySuite\bin\Release\net10.0-windows`, right-click `UtilitySuite.exe`, and choose
-**Show more options > Send to > Desktop (create shortcut)**. Don't move the file itself, because it needs the files
-around it.
-
-**To use it on another PC,** copy the whole `net10.0-windows` folder there, and install the **.NET Desktop Runtime 10**
-(x64) from the same download page.
+**To use it on another PC,** do the same there, or copy the whole unpacked folder.
 
 ## Your first five minutes
 
@@ -170,11 +154,9 @@ No such list can be perfect, so the golden rule still applies: if you don't reco
 
 | What you see | What to do |
 | --- | --- |
-| `dotnet` is not recognized | Install the .NET 10 **SDK**, then close the command window and open a new one. |
-| "Project or solution file not found" while building | You're in the wrong folder. Open the one that contains `UtilitySuite.sln`. |
-| "The current .NET SDK does not support targeting .NET 10.0" | Your SDK is too old. Install .NET 10. |
-| The build says a file is being used by another process | Close Utility Suite, then build again. |
-| Windows asks you to install .NET when you open the app | Install the **.NET Desktop Runtime 10** (x64). |
+| "Windows protected your PC" | See [Install it](#install-it). Only continue if you downloaded the app from this page. |
+| Your browser says the file isn't often downloaded | Choose to keep it, if you downloaded it from this page. |
+| The app won't open | Unpack the whole ZIP first, using **Extract All**. Don't open the app from inside the ZIP. |
 | The app won't open after you moved it | Put `UtilitySuite.exe` back with its other files, and use a shortcut instead. |
 | "Windows wasn't given permission" | Try again and choose **Yes**. If it wants a password, ask whoever set up the PC. |
 | "Windows couldn't fix everything" after a repair | Restart, check your internet connection, and try once more. If it keeps happening, ask someone for help. |
@@ -198,8 +180,10 @@ the difference may be small.
 
 ## Updating and removing it
 
-**To update,** download the ZIP again, unpack it into a new folder, and build it as before. Then delete the old folder and
-make a new shortcut.
+**To update,** close the app, then [download it](#install-it) again and unpack it into a new folder. Then delete the old
+folder and make a new shortcut. The app doesn't update itself. The
+[releases page](https://github.com/omkaarwastaken/IntellegentSystemOptimiser/releases) lists every version. If you made
+your own `ScanRoots.txt` list, copy it across first.
 
 **To remove it,** delete its folder and shortcut. It also keeps small records of the changes it made, which you can
 delete too: press Windows+R, paste `%LOCALAPPDATA%\IntelligentSystemOptimiser`, and press Enter. Apps you switched off
@@ -219,8 +203,8 @@ and program folders are always refused. The results appear under "From your Down
 
 ### Command-line tools
 
-Four console tools show technical detail that the app leaves out. They follow the same protection rules. Run them from the
-main folder, after building. With no extra words, each one opens a menu.
+Four console tools show technical detail that the app leaves out. They follow the same protection rules. They aren't in the
+download, so [get the code](#build-it-yourself) first, then run them from its main folder. With no extra words, each one opens a menu.
 
 | Tool | What it's for | How to run it |
 | --- | --- | --- |
@@ -236,6 +220,46 @@ $env:DOTNET_ROLL_FORWARD = "LatestMajor"
 ```
 
 ## For developers
+
+### Build it yourself
+
+1. Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (Windows x64).
+2. Get the code: click the green **Code** button at the top of this page, then **Download ZIP**, and unpack it. Or use
+   `git clone`.
+3. In the folder that contains `UtilitySuite.sln`, run:
+
+   ```powershell
+   dotnet build UtilitySuite.sln -c Release
+   ```
+
+   ```powershell
+   .\UtilitySuite\bin\Release\net10.0-windows\UtilitySuite.exe
+   ```
+
+Warnings saying `net6.0` is out of support are expected.
+
+| What you see | What to do |
+| --- | --- |
+| `dotnet` is not recognized | Install the SDK, then open a new command window. |
+| "Project or solution file not found" | Open the folder that contains `UtilitySuite.sln`. |
+| "The current .NET SDK does not support targeting .NET 10.0" | Your SDK is too old. Install .NET 10. |
+| A file is being used by another process | Close Utility Suite, then build again. |
+
+### Releases
+
+Every push to `master` that changes more than `.md` files or `docs\` publishes a new version by itself. GitHub runs the
+safety checks, makes `UtilitySuite.zip`, opens the app from it, and only then publishes. If a step fails, the previous
+download stays up, and the **Actions** tab shows why. To publish by hand, open **Actions > Release > Run workflow**.
+
+To make and check the same ZIP on your PC:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File Packaging\New-Package.ps1 -Version 1.0.0 -Output UtilitySuite.zip
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File Packaging\Test-Package.ps1 -Package UtilitySuite.zip
+```
 
 ### Safety checks
 
@@ -258,6 +282,7 @@ Intellegent System Optimiser\          Clean-up, start-up, extra apps, Windows r
 02 - Driver Health Monitor\            Drivers, temperature, hard drive
 03 - Background Process Intelligence\  Who made a program, and can it be trusted
 04 - Crash Analyzer\                   Crash history and crash dumps
+Packaging\                             Makes the download, and proves that it works
 Tests\UtilitySuite.SafetyChecks\       Proves that protected things stay protected
 ```
 

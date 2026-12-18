@@ -1,0 +1,56 @@
+<UserControl x:Class="UtilitySuite.Pages.HealthPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <DataTemplate x:Key="HealthRow">
+            <Border Style="{StaticResource Card}">
+                <DockPanel>
+                    <TextBlock x:Name="Symbol" Style="{StaticResource Icon}" FontSize="24" Margin="0,0,18,0" Text="&#xE9CE;"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Heading}" FontSize="16" Text="{Binding Title}" />
+                        <TextBlock Style="{StaticResource Quiet}" Text="{Binding Message}" Margin="0,1,0,0" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Level}" Value="Good">
+                    <Setter TargetName="Symbol" Property="Text" Value="&#xE930;" />
+                    <Setter TargetName="Symbol" Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Level}" Value="LookAt">
+                    <Setter TargetName="Symbol" Property="Text" Value="&#xE7BA;" />
+                    <Setter TargetName="Symbol" Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="32,0,32,24">
+            <TextBlock Style="{StaticResource Body}" Margin="0,0,0,14" Text="Here's how your PC has been doing. This page only looks; it never changes anything." />
+
+            <ProgressBar x:Name="Busy" Height="4" IsIndeterminate="True" Margin="0,20" AutomationProperties.Name="Checking" />
+            <ItemsControl x:Name="Items" ItemTemplate="{StaticResource HealthRow}" Focusable="False" />
+            <ContentControl x:Name="UpdateResult" ContentTemplate="{StaticResource HealthRow}" Visibility="Collapsed" Focusable="False"
+                            AutomationProperties.LiveSetting="Polite" />
+
+            <Border x:Name="UpdateCard" Style="{StaticResource Card}">
+                <DockPanel>
+                    <Button x:Name="UpdateButton" DockPanel.Dock="Right" Content="Check for updates" Click="CheckUpdates_Click" FontSize="15" Padding="16,9" Margin="16,0,0,0" />
+                    <TextBlock Style="{StaticResource Icon}" FontSize="24" Margin="0,0,18,0" Text="&#xE895;" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Heading}" FontSize="16" Text="Device updates" />
+                        <TextBlock x:Name="UpdateText" Style="{StaticResource Quiet}" Margin="0,1,0,0"
+                                   Text="Ask Windows Update about your graphics, sound, Wi-Fi and other devices." />
+                        <ProgressBar x:Name="UpdateProgress" Height="4" IsIndeterminate="True" Margin="0,10,0,0" Visibility="Collapsed"
+                                     AutomationProperties.Name="Asking Windows Update" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <Button x:Name="OpenUpdatesButton" Content="Open Windows Update" Style="{DynamicResource AccentButtonStyle}" Click="OpenUpdates_Click"
+                    FontSize="15" Padding="20,10" Margin="0,8,0,0" HorizontalAlignment="Left" Visibility="Collapsed" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+	<OutputType>WinExe</OutputType>
+	<TargetFramework>net10.0-windows</TargetFramework>
+	<UseWPF>true</UseWPF>
+	<ApplicationManifest>app.manifest</ApplicationManifest>
+	<Nullable>enable</Nullable>
+	<ImplicitUsings>enable</ImplicitUsings>
+	<RootNamespace>UtilitySuite</RootNamespace>
+	<AssemblyName>UtilitySuite</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+	<ProjectReference Include="..\Intellegent System Optimiser\IntellegentSystemOptimiser.csproj" />
+	<ProjectReference Include="..\02 - Driver Health Monitor\UtilitySuite.DriverHealthMonitor.csproj" />
+	<ProjectReference Include="..\03 - Background Process Intelligence\UtilitySuite.BackgroundProcessIntelligence.csproj" />
+	<ProjectReference Include="..\04 - Crash Analyzer\UtilitySuite.CrashAnalyzer.csproj" />
+  </ItemGroup>
+</Project>

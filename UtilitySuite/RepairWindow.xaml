@@ -1,0 +1,15 @@
+<Window x:Class="UtilitySuite.RepairWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Repair Windows" Width="520" SizeToContent="Height" ResizeMode="CanMinimize"
+        WindowStartupLocation="CenterScreen" Loaded="Window_Loaded" Closing="Window_Closing">
+    <StackPanel Margin="32,24,32,28">
+        <TextBlock x:Name="Headline" Style="{StaticResource Headline}" FontSize="26" Text="Repairing Windows…" AutomationProperties.LiveSetting="Polite" />
+        <TextBlock x:Name="Message" Style="{StaticResource Body}" Margin="0,10,0,20"
+                   Text="This can take up to half an hour. You can keep using your PC, but please leave this window open and keep a laptop plugged in." />
+        <ProgressBar x:Name="Progress" Height="4" IsIndeterminate="True" AutomationProperties.Name="Repairing" />
+        <TextBlock x:Name="StepText" Style="{StaticResource Quiet}" Margin="0,12,0,0" AutomationProperties.LiveSetting="Polite" />
+        <Button x:Name="CloseButton" Content="Close" Style="{DynamicResource AccentButtonStyle}" Click="Close_Click" FontSize="15" Padding="28,10"
+                HorizontalAlignment="Left" Visibility="Collapsed" />
+    </StackPanel>
+</Window>

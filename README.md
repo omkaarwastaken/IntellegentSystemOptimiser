@@ -13,6 +13,7 @@ signs of trouble, explains them in plain words, and lets you decide what to do. 
 - [Install it](#install-it)
 - [Your first five minutes](#your-first-five-minutes)
 - [What each button does](#what-each-button-does)
+- [Look after more than one PC](#look-after-more-than-one-pc) (optional)
 - [What it will never touch](#what-it-will-never-touch)
 - [How to undo things](#how-to-undo-things)
 - [If something goes wrong](#if-something-goes-wrong)
@@ -40,7 +41,8 @@ doesn't know yet, and this one isn't signed with a paid certificate. Only do thi
 **To open it next time,** right-click `UtilitySuite.exe` and choose **Show more options > Send to > Desktop (create
 shortcut)**. Don't move the file itself, because it needs the files around it.
 
-**To use it on another PC,** do the same there, or copy the whole unpacked folder.
+**To use it on another PC,** do the same there, or copy the whole unpacked folder. You can also
+[look after that PC from this one](#look-after-more-than-one-pc).
 
 ## Your first five minutes
 
@@ -60,7 +62,7 @@ shortcut)**. Don't move the file itself, because it needs the files around it.
 Before anything is removed, closed or repaired, the app asks you first. Pressing Enter or Escape always picks the safe
 answer. The only exception is the start-up switches, which act at once because you can simply switch them back.
 
-**How often?** Once a month is plenty. The app never runs by itself.
+**How often?** Once a month is plenty. The app doesn't run by itself, unless you choose to let another PC look after this one.
 
 **The golden rule:** if you don't recognise something, leave it alone.
 
@@ -125,6 +127,80 @@ own repair tools to find damaged Windows files and replace them. Your documents,
 
 It tries to save a restore point first, in case you want to go back. Windows only allows this if System Protection is on.
 
+### My PCs
+
+For looking after your other PCs from this one. If you only have one PC, you can ignore it. The next section explains it.
+
+## Look after more than one PC
+
+If you have several PCs at home or at work, you can check and tidy all of them from one. Call that one your **main PC**.
+Every list, button and question appears there, so you don't have to walk to the others.
+
+**This is optional.** It's off until you set it up, and everything else in the app works without it.
+
+![The My PCs page, with this PC and one other](docs/my-pcs.png)
+
+### What you need
+
+- The newest Utility Suite on each PC. [Download it](#install-it) on each one.
+- All the PCs on the same network, such as the same Wi-Fi. A guest Wi-Fi often keeps PCs apart, so use the normal one.
+- The other PC switched on, with someone signed in. It can't be reached while it's asleep.
+
+### Set it up
+
+You do this once for each PC you want to look after.
+
+**On the other PC:**
+
+1. Open Utility Suite and click **My PCs**.
+2. Switch on **Let another PC look after this one**. Read the message, click **Switch on**, then choose **Yes** when Windows
+   asks for permission.
+3. A small window shows a code, such as `K7MP-4XQ9`. Leave it open. The code works once, for up to 10 minutes.
+
+**On your main PC:**
+
+4. Open Utility Suite, click **My PCs**, then **Add a PC**.
+5. Choose the other PC, type the code, and give the PC a name you'll recognise, such as "Dad's laptop". Click **Add**.
+
+From then on the two PCs find each other by themselves whenever both are on.
+
+### Use it
+
+On your main PC, open **My PCs**:
+
+| To do this | Click |
+| --- | --- |
+| See how all the ticked PCs are doing | **Check ticked PCs**. It only looks. |
+| Remove leftover files from all of them | **Free up space on ticked PCs**. It shows how much it found on each PC, and asks you once before deleting. |
+| Do anything else on one PC | The PC's name. You get the usual pages, with that PC's name at the top. |
+
+- You can start something on one PC, go back, and carry on with another. The list shows what each one is doing.
+- Downloads and apps are always chosen one PC at a time, because what can go is different on each.
+- Every question about another PC starts with its name, so check that before you answer.
+- A repair runs without anyone at that PC. Restart it afterwards, when it suits whoever uses it.
+- To install Windows updates, you still need to go to that PC.
+
+### What the other PC shows, and how to stop
+
+While your main PC is connected, a small window on the other PC says so. Closing that window only hides it. If you stop
+while something is being changed, that one thing is finished first, and nothing new is started.
+
+| To do this | Where | How |
+| --- | --- | --- |
+| Stop for now | The other PC | Click **Disconnect** in the small window. It stays disconnected until you click **Allow again** or restart that PC. |
+| Stop for good | The other PC | In **My PCs**, switch off **Let another PC look after this one**. It stops at once. Then choose **Yes** so that Windows can remove the helper. |
+| Take a PC off your list | Your main PC | In **My PCs**, click **Remove** beside it. Nothing on that PC changes. |
+
+### Is it safe?
+
+- **Only add PCs you own, or whose owner agrees.** Give a code only to someone you trust.
+- Your main PC can do the jobs in this app on the other PC, and nothing else. The other PC checks every item against its own
+  [protection rules](#what-it-will-never-touch) first.
+- Your main PC sees the **names** of files and apps those jobs are about. It can't see that PC's screen, or what's in its
+  files.
+- The connection is encrypted and goes directly from one PC to the other, not over the internet. A PC can only be looked
+  after by a PC that was added with its code.
+
 ## What it will never touch
 
 - Windows itself, and the services it runs on
@@ -160,6 +236,11 @@ No such list can be perfect, so the golden rule still applies: if you don't reco
 | The app won't open after you moved it | Put `UtilitySuite.exe` back with its other files, and use a shortcut instead. |
 | "Windows wasn't given permission" | Try again and choose **Yes**. If it wants a password, ask whoever set up the PC. |
 | "Windows couldn't fix everything" after a repair | Restart, check your internet connection, and try once more. If it keeps happening, ask someone for help. |
+| Your other PC isn't found when you add it | Check that it's on, on the same Wi-Fi, and that **Let another PC look after this one** is on there. Click **Look again**, or type the name shown under its code. |
+| "That code isn't right" or "isn't showing a code" | On the other PC, open **My PCs**, click **Show a code**, and type the new code. |
+| "Not connected" beside a PC | Wake that PC and sign in. It reconnects by itself within about 10 seconds. If not, restart it. |
+| "That PC has a different version" | [Update both PCs](#updating-and-removing-it), including the helper on the other one. |
+| "We lost the connection" | That PC may still be finishing. When it's connected again, open the page again to see. |
 | "Something didn't work" | Try again. If it keeps happening, note the message and [report it](https://github.com/omkaarwastaken/IntellegentSystemOptimiser/issues). |
 
 ## Common questions
@@ -169,14 +250,18 @@ No such list can be perfect, so the golden rule still applies: if you don't reco
 **Does it replace my antivirus?** No. Keep your antivirus on.
 
 **Does it send my information anywhere?** No. It has no accounts, adverts or tracking. It only goes online through
-Windows' own tools, when you check for device updates or repair Windows.
+Windows' own tools, when you check for device updates or repair Windows. If you set up **My PCs**, your own PCs also talk
+directly to each other, [inside your network](#is-it-safe).
 
 **Will it make my PC much faster?** It helps most if your drive is nearly full or many apps open at start-up. Otherwise
 the difference may be small.
 
 **Why are apps missing from the lists?** They're either protected or couldn't be identified.
 
-**Do I need to keep it open?** No. Close it when you're done.
+**Do I need to keep it open?** No. Close it when you're done. A PC that's looked after by another one doesn't need it open
+either, because its helper starts by itself when you sign in.
+
+**Can I look after a PC in another house?** No. It only works between PCs on the same network.
 
 ## Updating and removing it
 
@@ -185,7 +270,11 @@ folder and make a new shortcut. The app doesn't update itself. The
 [releases page](https://github.com/omkaarwastaken/IntellegentSystemOptimiser/releases) lists every version. If you made
 your own `ScanRoots.txt` list, copy it across first.
 
-**To remove it,** delete its folder and shortcut. It also keeps small records of the changes it made, which you can
+If another PC looks after this one, its helper stays on the old version until you update it too: open the new version, click
+**My PCs**, then **Update**, and choose **Yes** when Windows asks. Your main PC stays connected to it as before.
+
+**To remove it,** first open **My PCs** and switch off **Let another PC look after this one**, if it's on. Then delete its
+folder and shortcut. It also keeps small records of the changes it made, which you can
 delete too: press Windows+R, paste `%LOCALAPPDATA%\IntelligentSystemOptimiser`, and press Enter. Apps you switched off
 stay off, so switch them back on first if you want them.
 
@@ -199,7 +288,21 @@ Most people can stop reading here.
 
 Open the app's **Free up space** page once. This creates `ScanRoots.txt` next to `UtilitySuite.exe`. Add one full folder
 path per line. They're treated like Downloads: nothing is ticked for you, and everything goes to the Recycle Bin. Windows
-and program folders are always refused. The results appear under "From your Downloads".
+and program folders are always refused. The results appear under "From your Downloads". When a PC is looked after from
+another one, these extra folders are left out.
+
+### What "Let another PC look after this one" adds
+
+With your permission, it adds these to that PC. Switching it off removes them again.
+
+- A copy of the app in `C:\Program Files\Utility Suite`, where other programs can't change it. It starts when you sign in.
+- Windows Firewall rules called "Utility Suite helper". They let only that copy answer, only on port 47821 (TCP and UDP),
+  and only to PCs on the same network.
+- A scheduled task called "Utility Suite helper jobs". It can do two things without asking again: repair Windows, and switch
+  start-up apps that all users share on or off.
+
+If the PC can't be found by name, type its address instead. On that PC, it's under **Settings > Network & internet**, in the
+properties of its connection, as **IPv4 address**.
 
 ### Command-line tools
 
@@ -264,11 +367,25 @@ powershell -ExecutionPolicy Bypass -File Packaging\Test-Package.ps1 -Package Uti
 ### Safety checks
 
 Run these after any change. They use files and programs they create themselves, and clean up afterwards. They finish with
-a line such as `281 passed, 0 failed.` The total varies with what's running on your PC; the failures must be 0.
+a line such as `385 passed, 0 failed.` The total varies with what's running on your PC; the failures must be 0.
 
 ```powershell
 dotnet run --project Tests\UtilitySuite.SafetyChecks
 ```
+
+To run only one half, add `-- --my-pcs` (the connection between PCs) or `-- --not-my-pcs` (everything else). Switching the
+helper on and off for real is only checked in a window opened as administrator, on a PC where it's off. GitHub does that for
+every release.
+
+To try **My PCs** with only one PC, start a pretend second one. It has made-up files and apps, and can only be reached from
+the same PC:
+
+```powershell
+dotnet run --project Tests\UtilitySuite.SafetyChecks -- --pretend-pc
+```
+
+Then open the app, choose **My PCs > Add a PC**, and type the code from the pretend PC's window. Untick **This PC** before you
+try a clean-up, because that one is real.
 
 If the app ever offers something it shouldn't, add its maker to `Shared\ProcessSafety\ProtectedSoftware.cs`, and a line
 to the safety checks.
@@ -276,7 +393,8 @@ to the safety checks.
 ### Project layout
 
 ```
-UtilitySuite\                          The app: pages, and Services\ that turn results into plain words
+UtilitySuite\                          The app: pages, Services\ that turn results into plain words, and
+                                       Remote\ that connects PCs to each other
 Shared\                                Safety rules and helpers used by everything else
 Intellegent System Optimiser\          Clean-up, start-up, extra apps, Windows repair
 02 - Driver Health Monitor\            Drivers, temperature, hard drive
@@ -288,6 +406,8 @@ Tests\UtilitySuite.SafetyChecks\       Proves that protected things stay protect
 
 The app targets .NET 10, and the rest .NET 6. No third-party packages are used. In Visual Studio, open `UtilitySuite.sln`,
 set `UtilitySuite` as the startup project, and press F5.
+
+How **My PCs** works, and why, is in [its design](docs/superpowers/specs/2026-12-20-my-pcs-design.md).
 
 ### Known gaps
 

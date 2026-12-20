@@ -16,6 +16,7 @@ $app = $null
 try {
     Expand-Archive -LiteralPath $Package -DestinationPath $folder
 
+    # If .NET's display parts ever change, change DisplayParts in UtilitySuite\Remote\HelperSetup.cs too.
     $found = @(Get-ChildItem -LiteralPath $folder -Recurse -File | ForEach-Object { $_.FullName.Substring($folder.Length + 1) } | Sort-Object)
     $expected = @('D3DCompiler_47_cor3.dll', 'PenImc_cor3.dll', 'PresentationNative_cor3.dll', 'READ ME FIRST.txt',
         'UtilitySuite.exe', 'vcruntime140_cor3.dll', 'wpfgfx_cor3.dll') | Sort-Object

@@ -15,6 +15,8 @@ public enum HealthLevel
 
 public sealed record HealthItem(string Title, HealthLevel Level, string Message);
 
+public sealed record DeviceUpdates(HealthItem Result, bool HasUpdates);
+
 public static class HealthService
 {
     private const int Days = 30;
@@ -94,23 +96,23 @@ public static class HealthService
     }
 
     // Can take several minutes, so it only runs when the user asks for it.
-    public static (HealthItem Result, bool HasUpdates) CheckDeviceUpdates()
+    public static DeviceUpdates CheckDeviceUpdates()
     {
         const string Title = "Device updates";
 
         var search = new WindowsUpdateDriverChecker().SearchAvailableDriverUpdates();
         if (!search.Success)
         {
-            return (new HealthItem(Title, HealthLevel.Unknown, "We couldn't reach Windows Update. Check your internet connection and try again."), false);
+            return new DeviceUpdates(new HealthItem(Title, HealthLevel.Unknown, "We couldn't reach Windows Update. Check your internet connection and try again."), false);
         }
 
         if (search.Updates.Count == 0)
         {
-            return (new HealthItem(Title, HealthLevel.Good, "Windows Update has no device updates waiting for you."), false);
+            return new DeviceUpdates(new HealthItem(Title, HealthLevel.Good, "Windows Update has no device updates waiting for you."), false);
         }
 
         var names = search.Updates.Select(update => update.Title).Distinct().ToList();
-        return (new HealthItem(Title, HealthLevel.LookAt,
+        return new DeviceUpdates(new HealthItem(Title, HealthLevel.LookAt,
             $"{Words.Count(names.Count, "update is", "updates are")} ready: {Words.List(names)}. You can install {(names.Count == 1 ? "it" : "them")} from Windows Update."), true);
     }
 

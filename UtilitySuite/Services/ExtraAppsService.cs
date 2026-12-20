@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using IntellegentSystemOptimiser.Debloat.Execution;
 using IntellegentSystemOptimiser.Debloat.Models;
 using IntellegentSystemOptimiser.Debloat.Validation;
@@ -8,7 +9,9 @@ namespace UtilitySuite.Services;
 
 public sealed class ExtraApp : Choice
 {
-    public required AppxPackageInfo Package { get; init; }
+    // Null for an app on another PC, which keeps this to itself.
+    [JsonIgnore]
+    public AppxPackageInfo? Package { get; init; }
 }
 
 public static class ExtraAppsService
@@ -65,13 +68,13 @@ public static class ExtraAppsService
     public static List<ExtraApp> Remove(IReadOnlyCollection<ExtraApp> apps)
     {
         var report = new DebloatExecutor(new DebloatSafetyValidator(), new BackupService())
-            .Execute(apps.Select(app => app.Package));
+            .Execute(apps.Select(app => app.Package!));
 
         var removed = report.Items
             .Where(item => item.Disposition == DebloatDisposition.Removed)
             .Select(item => item.PackageFullName)
             .ToHashSet();
 
-        return apps.Where(app => !removed.Contains(app.Package.PackageFullName)).ToList();
+        return apps.Where(app => !removed.Contains(app.Package!.PackageFullName)).ToList();
     }
 }

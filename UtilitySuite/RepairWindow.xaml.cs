@@ -1,13 +1,10 @@
 using System.ComponentModel;
 using System.Windows;
-using IntellegentSystemOptimiser.Repair;
-using IntellegentSystemOptimiser.Safety;
 using UtilitySuite.Services;
 
 namespace UtilitySuite;
 
-// Runs in the administrator copy of the app and does exactly one thing: Windows' own repair tools (DISM, then
-// SFC), after saving a restore point.
+// Runs in the administrator copy of the app and does exactly one thing: repair Windows.
 public partial class RepairWindow : Window
 {
     public const string AdministratorCommand = "--repair";
@@ -28,21 +25,10 @@ public partial class RepairWindow : Window
         }
 
         _isRunning = true;
-        StepText.Text = "Step 1 of 4: Saving a restore point, in case you want to go back";
-        await Task.Run(() => new RestorePointService().TryCreateRestorePoint("Utility Suite - before repairing Windows"));
-
-        var progress = new Progress<RepairPhase>(phase => StepText.Text = phase switch
-        {
-            RepairPhase.ScanHealth => "Step 2 of 4: Looking for damaged Windows files",
-            RepairPhase.RestoreHealth => "Step 3 of 4: Getting fresh copies from Microsoft if any are needed",
-            _ => "Step 4 of 4: Checking everything one last time"
-        });
-
-        var report = await Task.Run(() => new WindowsRepairWorkflowService(new CbsLogParser()).RunAsync(progress: progress));
+        var fixedEverything = await WindowsRepair.RunAsync(new Progress<string>(step => StepText.Text = step));
         _isRunning = false;
 
-        var stillDamaged = report.AllFindings.Any(finding => finding.Category == RepairFindingCategory.StillBroken);
-        if (report.IsSuccessful && !stillDamaged)
+        if (fixedEverything)
         {
             Finish("All done", "Windows has checked its files and fixed anything it needed to. Restart your PC when it suits you.", succeeded: true);
         }

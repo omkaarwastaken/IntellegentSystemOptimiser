@@ -6,12 +6,26 @@ namespace UtilitySuite.Pages;
 
 public partial class HealthPage : UserControl
 {
-    public HealthPage()
+    private readonly Pc _pc;
+
+    public HealthPage(Pc pc)
     {
+        _pc = pc;
         InitializeComponent();
+        if (!pc.IsThisPc) Intro.Text = $"Here's how {pc.Name} has been doing. This page only looks; it never changes anything.";
+
         Loaded += async (_, _) =>
         {
-            Items.ItemsSource = PcCheck.Health ??= await Task.Run(HealthService.Check);
+            try
+            {
+                Items.ItemsSource = _pc.Results.Health ??= await _pc.CheckHealthAsync();
+                _pc.Refreshed(Area.Health);
+            }
+            catch (PcException ex)
+            {
+                Items.ItemsSource = new[] { new HealthItem("Couldn't check", HealthLevel.Unknown, ex.Message) };
+            }
+
             Busy.Visibility = Visibility.Collapsed;
         };
     }
@@ -22,12 +36,22 @@ public partial class HealthPage : UserControl
         UpdateProgress.Visibility = Visibility.Visible;
         UpdateText.Text = "Asking Windows Update. This can take a few minutes.";
 
-        var (result, hasUpdates) = await Task.Run(HealthService.CheckDeviceUpdates);
+        DeviceUpdates updates;
+        try
+        {
+            updates = await _pc.CheckDeviceUpdatesAsync();
+        }
+        catch (PcException ex)
+        {
+            updates = new DeviceUpdates(new HealthItem("Device updates", HealthLevel.Unknown, ex.Message), HasUpdates: false);
+        }
 
         UpdateCard.Visibility = Visibility.Collapsed;
-        UpdateResult.Content = result;
+        UpdateResult.Content = updates.Result;
         UpdateResult.Visibility = Visibility.Visible;
-        OpenUpdatesButton.Visibility = hasUpdates ? Visibility.Visible : Visibility.Collapsed;
+
+        // Windows Update can only be opened on the PC itself.
+        OpenUpdatesButton.Visibility = updates.HasUpdates && _pc.IsThisPc ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OpenUpdates_Click(object sender, RoutedEventArgs e) => WindowsPages.OpenDeviceUpdates();

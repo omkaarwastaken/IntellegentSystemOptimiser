@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Utility Suite" Width="480" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False">
     <StackPanel Margin="28,20,28,24">
+        <TextBlock x:Name="Where" Style="{StaticResource Quiet}" FontWeight="SemiBold" Margin="0,0,0,4" Visibility="Collapsed" />
         <TextBlock x:Name="Question" Style="{StaticResource Headline}" FontSize="22" />
         <TextBlock x:Name="Explanation" Style="{StaticResource Body}" Margin="0,12,0,24" />
         <UniformGrid Rows="1">

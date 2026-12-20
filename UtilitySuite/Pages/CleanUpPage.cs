@@ -7,11 +7,11 @@ public sealed class CleanUpPage : ChoicePage
     private CleanUpScan? _scan;
     private LeftoversCard? _leftovers;
 
-    public CleanUpPage()
+    public CleanUpPage(Pc pc) : base(pc)
     {
-        Intro.Text = "We only look in your temporary files and your Downloads folder. Windows, your apps, and your documents and photos are never touched.";
-        ListHeading.Text = "From your Downloads";
-        ListNote.Text = "Tick anything you don't need any more. It goes to the Recycle Bin, so you can still get it back.";
+        Intro.Text = "We only look in temporary files and the Downloads folder. Windows, apps, documents and photos are never touched.";
+        ListHeading.Text = pc.IsThisPc ? "From your Downloads" : "From Downloads";
+        ListNote.Text = $"Tick anything {(pc.IsThisPc ? "you don't need" : "nobody needs")} any more. It goes to the Recycle Bin{(pc.IsThisPc ? "" : " on that PC")}, so you can still get it back.";
     }
 
     private List<PersonalFile> SelectedFiles => Selected.Cast<PersonalFile>().ToList();
@@ -20,8 +20,10 @@ public sealed class CleanUpPage : ChoicePage
 
     protected override async Task LoadAsync(bool lookAgain)
     {
-        if (lookAgain) PcCheck.CleanUp = null;
-        Display(PcCheck.CleanUp ??= await WorkAsync("Looking for files you don't need…", CleanUpService.Scan));
+        if (lookAgain) Pc.Results.CleanUp = null;
+        Pc.Results.CleanUp ??= await WorkAsync("Looking for files that aren't needed…", Pc.ScanCleanUpAsync);
+        Pc.Refreshed(Area.CleanUp);
+        Display(Pc.Results.CleanUp);
     }
 
     protected override (string, bool) DescribeAction()
@@ -33,26 +35,25 @@ public sealed class CleanUpPage : ChoicePage
 
     protected override async Task ActAsync()
     {
-        var leftovers = IncludeLeftovers ? _scan!.LeftoverPaths : [];
+        var scan = _scan!;
+        var leftovers = IncludeLeftovers;
         var files = SelectedFiles;
 
         var plan = new List<string>();
-        if (leftovers.Count > 0) plan.Add($"•  {Words.Count(leftovers.Count, "leftover item")} will be deleted.");
-        if (files.Count > 0) plan.Add($"•  {Words.Count(files.Count, "item")} from your Downloads will move to the Recycle Bin.");
+        if (leftovers) plan.Add($"•  {Words.Count(scan.LeftoverPaths.Count, "leftover item")} will be deleted.");
+        if (files.Count > 0) plan.Add($"•  {Words.Count(files.Count, "item")} from Downloads will move to the Recycle Bin.");
 
-        if (!ConfirmDialog.Ask("Clean up now?", string.Join("\n", plan) + "\n\nAnything that's being used right now will be left alone.", "Clean up")) return;
+        if (!ConfirmDialog.Ask("Clean up now?", string.Join("\n", plan) + "\n\nAnything that's being used right now will be left alone.", "Clean up", pc: Pc)) return;
 
-        var report = await WorkAsync("Cleaning up… please keep this window open.", () => CleanUpService.CleanUp(leftovers, files), isChangingThings: true);
+        var report = await WorkAsync("Cleaning up… please keep this window open.", () => Pc.CleanUpAsync(scan, leftovers, files), isChangingThings: true);
 
         var summary = new List<string>();
-        if (report.DeletedCount > 0) summary.Add($"Done! You freed {Words.Size(report.BytesFreed)}.");
-        if (report.RecycledCount > 0) summary.Add($"{Words.Count(report.RecycledCount, "item")} moved to the Recycle Bin. Empty it to free another {Words.Size(report.BytesRecycled)}.");
+        if (report.Deleted > 0) summary.Add($"Done! You freed {Words.Size(report.BytesFreed)}.");
+        if (report.Recycled > 0) summary.Add($"{Words.Count(report.Recycled, "item")} moved to the Recycle Bin. Empty it{(Pc.IsThisPc ? "" : " on that PC")} to free another {Words.Size(report.BytesRecycled)}.");
+        if (report.LeftAlone > 0) summary.Add($"{Words.Count(report.LeftAlone, "item was", "items were")} in use or protected, so we left {(report.LeftAlone == 1 ? "it" : "them")} alone.");
 
-        var leftAlone = report.SkippedCount + report.FailedCount;
-        if (leftAlone > 0) summary.Add($"{Words.Count(leftAlone, "item was", "items were")} in use or protected, so we left {(leftAlone == 1 ? "it" : "them")} alone.");
-
-        if (report.RecycledCount > 0) ShowBanner(string.Join(" ", summary), "Open Recycle Bin", WindowsPages.OpenRecycleBin);
-        else ShowBanner(string.Join(" ", summary));
+        if (report.Recycled > 0 && Pc.IsThisPc) ShowResult(string.Join(" ", summary), "Open Recycle Bin", WindowsPages.OpenRecycleBin);
+        else ShowResult(string.Join(" ", summary));
 
         await LoadAsync(lookAgain: true);
     }
@@ -65,6 +66,6 @@ public sealed class CleanUpPage : ChoicePage
 
         Show(ListHeading, scan.PersonalFiles.Count > 0);
         Show(ListNote, scan.PersonalFiles.Count > 0);
-        ShowItems(scan.PersonalFiles, "Your PC is already tidy. There's nothing to clean up.");
+        ShowItems(scan.PersonalFiles, "Already tidy. There's nothing to clean up.");
     }
 }

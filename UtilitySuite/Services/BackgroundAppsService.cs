@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json.Serialization;
 using UtilitySuite.BackgroundProcessIntelligence.Enumeration.Models;
 using UtilitySuite.BackgroundProcessIntelligence.Reputation;
 using UtilitySuite.Shared;
@@ -10,8 +11,12 @@ namespace UtilitySuite.Services;
 
 public sealed class BackgroundApp : Choice
 {
-    // Most apps are really several programs working together. The user sees, and closes, one app.
-    public required IReadOnlyList<ProcessSample> Parts { get; init; }
+    // Most apps are really several programs working together. The user sees, and closes, one app. Empty for an app on
+    // another PC, which keeps these to itself.
+    [JsonIgnore]
+    public IReadOnlyList<ProcessSample> Parts { get; init; } = [];
+
+    public long MemoryBytes { get; init; }
 }
 
 public static class BackgroundAppsService
@@ -33,7 +38,7 @@ public static class BackgroundAppsService
             .Where(app => app.Count() == runningCopies.GetValueOrDefault(app.Key)
                 && app.All(part => validator.Validate(part) is ProcessSafetyDecision.SafeToClose or ProcessSafetyDecision.WarnOpenHandles))
             .Select(app => ToBackgroundApp(app.Key, app.ToList(), reputation))
-            .OrderByDescending(app => app.Parts.Sum(part => part.WorkingSetBytes))
+            .OrderByDescending(app => app.MemoryBytes)
             .ToList();
     }
 
@@ -51,17 +56,19 @@ public static class BackgroundAppsService
     private static BackgroundApp ToBackgroundApp(string path, List<ProcessSample> parts, HeuristicReputationScorer reputation)
     {
         var details = AppDetails.For(path, parts[0].ProcessName);
+        var memory = parts.Sum(part => part.WorkingSetBytes);
         var score = reputation.Score(new ProcessInfo { Name = parts[0].ProcessName, ExecutablePath = path });
 
         return new BackgroundApp
         {
             Name = details.Name,
             Description = details.Maker == null ? "Maker unknown" : $"Made by {details.Maker}",
-            Detail = $"{Words.Size(parts.Sum(part => part.WorkingSetBytes))} of memory",
+            Detail = $"{Words.Size(memory)} of memory",
             Warning = score.Tier == ReputationTier.HighSuspicion
                 ? "We couldn't confirm who made this. If you don't recognise it, run a virus scan."
                 : null,
-            Parts = parts
+            Parts = parts,
+            MemoryBytes = memory
         };
     }
 

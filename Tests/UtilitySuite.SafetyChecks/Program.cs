@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 using IntellegentSystemOptimiser.Cleanup.Execution;
 using IntellegentSystemOptimiser.Cleanup.Models;
 using IntellegentSystemOptimiser.Cleanup.Validation;
@@ -26,14 +27,33 @@ if (args is ["--wait"])
     return 0;
 }
 
+// See PretendPc.cs.
+if (args is ["--pretend-pc"])
+{
+    var pretendFolder = Path.Combine(CleanupFolders.Temp, "UtilitySuite.PretendPc");
+    PretendPc.Show(pretendFolder);
+    return 0;
+}
+
+// The checks for My PCs mostly wait for each other's answers, so they can run by themselves with --my-pcs, and be left
+// out with --not-my-pcs.
+var onlyMyPcs = args.Contains("--my-pcs");
+var withMyPcs = !args.Contains("--not-my-pcs");
+
+var counting = new Lock();
 var failures = 0;
 var passes = 0;
 
 void Check(string what, bool ok)
 {
-    if (ok) passes++;
-    else
+    lock (counting)
     {
+        if (ok)
+        {
+            passes++;
+            return;
+        }
+
         failures++;
         Console.WriteLine($"FAILED: {what}");
     }
@@ -41,13 +61,28 @@ void Check(string what, bool ok)
 
 string Folder(Environment.SpecialFolder folder) => Environment.GetFolderPath(folder);
 
-var lab = Path.Combine(CleanupFolders.Temp, "UtilitySuite.SafetyChecks");
-var outside = Path.Combine(CleanupFolders.Temp, "UtilitySuite.SafetyChecks.Outside");
+// The two halves can run at the same time, so each has its own folder.
+var labName = onlyMyPcs ? "UtilitySuite.SafetyChecks.MyPcs" : "UtilitySuite.SafetyChecks";
+var lab = Path.Combine(CleanupFolders.Temp, labName);
+var outside = Path.Combine(CleanupFolders.Temp, labName + ".Outside");
 RemoveLab();
 Directory.CreateDirectory(lab);
 Directory.CreateDirectory(outside);
 
 try
+{
+    if (withMyPcs) await new RemoteChecks(Check, lab).RunAsync();
+    if (!onlyMyPcs) CheckThisPc();
+}
+finally
+{
+    RemoveLab();
+}
+
+Console.WriteLine($"{passes} passed, {failures} failed.");
+return failures == 0 ? 0 : 1;
+
+void CheckThisPc()
 {
     CheckFilesThatMustNeverBeRemoved();
     CheckUnsafeFoldersAreRefused();
@@ -61,13 +96,6 @@ try
     CheckBuiltInApps();
     CheckWindowsTools();
 }
-finally
-{
-    RemoveLab();
-}
-
-Console.WriteLine($"{passes} passed, {failures} failed.");
-return failures == 0 ? 0 : 1;
 
 string MakeFile(string path, int ageDays)
 {

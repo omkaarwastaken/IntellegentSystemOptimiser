@@ -4,9 +4,11 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Intellegent System Optimiser\IntellegentSystemOptimiser.csproj" />
     <ProjectReference Include="..\..\Shared\UtilitySuite.Shared.csproj" />
+    <ProjectReference Include="..\..\UtilitySuite\UtilitySuite.csproj" />
   </ItemGroup>
 </Project>

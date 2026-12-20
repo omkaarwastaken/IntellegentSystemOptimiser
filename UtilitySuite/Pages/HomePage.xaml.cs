@@ -1,19 +1,10 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using UtilitySuite.Remote;
 using UtilitySuite.Services;
 
 namespace UtilitySuite.Pages;
-
-public enum CardState
-{
-    NotChecked,
-    Checking,
-    Good,
-    LookAt,
-    Optional,
-    Unknown
-}
 
 public sealed class HomeCard(string title, string icon, string about, Action open) : INotifyPropertyChanged
 {
@@ -37,6 +28,7 @@ public sealed class HomeCard(string title, string icon, string about, Action ope
 
     public void Show(CardState state, string status)
     {
+        if (State == state && Status == status) return;
         (State, Status) = (state, status);
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null)); // null = everything changed
     }
@@ -44,189 +36,164 @@ public sealed class HomeCard(string title, string icon, string about, Action ope
     public event PropertyChangedEventHandler? PropertyChanged;
 }
 
+// Everything that can be done for one PC: this one, or another one from My PCs.
 public partial class HomePage : UserControl
 {
-    private const long WorthCleaningBytes = 100L * 1024 * 1024;
-    private const int ManyStartUpApps = 4;
-    private const long WorthClosingBytes = 500L * 1024 * 1024;
+    private readonly Pc _pc;
+    private readonly Dictionary<Area, HomeCard> _areas;
+    private readonly Dictionary<Area, ChoicePage> _pages = [];
+    private readonly HomeCard _repair;
+    private readonly HomeCard? _myPcs;
 
-    private readonly HomeCard _cleanUp, _startUp, _background, _extraApps, _health, _repair;
-    private readonly HomeCard[] _checked;
-    private bool _isChecking;
-
-    public HomePage()
+    public HomePage(Pc pc)
     {
+        _pc = pc;
         InitializeComponent();
 
-        _cleanUp = new("Free up space", "\uEA99", "Remove files that apps have left behind",
-            () => MainWindow.Current.Open("Free up space", new CleanUpPage()));
-        _startUp = new("Start up faster", "\uE7E8", "Choose which apps open when you turn on your PC",
-            () => MainWindow.Current.Open("Start up faster", new StartUpPage()));
-        _background = new("Unused apps", "\uE945", "Close apps that are running but not being used",
-            () => MainWindow.Current.Open("Unused apps", new BackgroundAppsPage()));
-        _extraApps = new("Apps you may not need", "\uE71D", "Remove extras that came with Windows",
-            () => MainWindow.Current.Open("Apps you may not need", new ExtraAppsPage()));
-        _health = new("PC health", "\uE95E", "Check your hard drive, recent crashes and updates",
-            () => MainWindow.Current.Open("PC health", new HealthPage()));
+        _areas = new()
+        {
+            [Area.CleanUp] = new("Free up space", "\uEA99", "Remove files that apps have left behind",
+                () => OpenList(Area.CleanUp, () => new CleanUpPage(pc))),
+            [Area.StartUp] = new("Start up faster", "\uE7E8", "Choose which apps open when the PC is turned on",
+                () => Open(Area.StartUp, new StartUpPage(pc))),
+            [Area.BackgroundApps] = new("Unused apps", "\uE945", "Close apps that are running but not being used",
+                () => OpenList(Area.BackgroundApps, () => new BackgroundAppsPage(pc))),
+            [Area.ExtraApps] = new("Apps you may not need", "\uE71D", "Remove extras that came with Windows",
+                () => OpenList(Area.ExtraApps, () => new ExtraAppsPage(pc))),
+            [Area.Health] = new("PC health", "\uE95E", "Check the hard drive, recent crashes and updates",
+                () => Open(Area.Health, new HealthPage(pc)))
+        };
         _repair = new("Repair Windows", "\uE90F", "Only needed if Windows is acting strangely", Repair);
 
-        _checked = [_cleanUp, _startUp, _background, _extraApps, _health];
-        Cards.ItemsSource = new[] { _cleanUp, _startUp, _background, _extraApps, _health, _repair };
+        var cards = _areas.Values.Append(_repair).ToList();
+        if (pc.IsThisPc)
+        {
+            _myPcs = new("My PCs", "\uE977", "", () => MainWindow.Current.OpenMyPcs());
+            cards.Add(_myPcs);
+        }
+
+        Cards.ItemsSource = cards;
+        _pc.PropertyChanged += (_, _) => Refresh();
+        Refresh();
     }
 
-    // Called each time the user comes back here, so it always reflects what they just did.
+    // Called whenever something about the PC changes, and each time the user comes back here.
     public void Refresh()
     {
-        if (_isChecking) return;
+        foreach (var (area, card) in _areas)
+        {
+            var finding = _pc.Look(area);
+            card.Show(finding?.State ?? CardState.NotChecked, string.IsNullOrEmpty(finding?.Status) ? card.About : finding.Status);
+        }
 
-        if (PcCheck.CleanUp is { } cleanUp) ShowCleanUp(cleanUp);
-        if (PcCheck.StartUp is { } startUp) ShowStartUp(startUp);
-        if (PcCheck.BackgroundApps is { } background) ShowBackground(background);
-        if (PcCheck.ExtraApps is { } extraApps) ShowExtraApps(extraApps);
-        if (PcCheck.Health is { } health) ShowHealth(health);
+        ShowRepair();
+
+        var others = MyPcs.Current.Others.Count;
+        _myPcs?.Show(CardState.NotChecked, others == 0
+            ? "Look after your other PCs from this one, if you want to"
+            : $"Look after {Words.Count(others, "other PC")} from this one");
 
         ShowHeadline();
+    }
+
+    private void Open(Area area, UserControl page) =>
+        MainWindow.Current.Open(_pc.IsThisPc ? _areas[area].Title : $"{_areas[area].Title} · {_pc.Name}", page);
+
+    // If the last one is still working, the user wants to see how it's getting on, not start again.
+    private void OpenList(Area area, Func<ChoicePage> make)
+    {
+        if (!_pages.TryGetValue(area, out var page) || !page.IsWorking) _pages[area] = page = make();
+        Open(area, page);
     }
 
     private async void Check_Click(object sender, RoutedEventArgs e)
     {
-        _isChecking = true;
-        CheckButton.Visibility = Visibility.Collapsed;
-        Progress.Visibility = Visibility.Visible;
-        Headline.Text = "Checking your PC…";
-        SubHeadline.Text = "This takes about half a minute. We're only looking, not changing anything.";
-
-        foreach (var card in _checked) card.Show(CardState.Checking, card.About);
-
-        await Task.WhenAll(
-            CheckAsync(_cleanUp, CleanUpService.Scan, result => ShowCleanUp(PcCheck.CleanUp = result)),
-            CheckAsync(_startUp, StartUpService.Scan, result => ShowStartUp(PcCheck.StartUp = result)),
-            CheckAsync(_background, BackgroundAppsService.Scan, result => ShowBackground(PcCheck.BackgroundApps = result)),
-            CheckAsync(_extraApps, ExtraAppsService.Scan, result => ShowExtraApps(PcCheck.ExtraApps = result)),
-            CheckAsync(_health, HealthService.Check, result => ShowHealth(PcCheck.Health = result)));
-
-        _isChecking = false;
-        Progress.Visibility = Visibility.Collapsed;
-        CheckButton.Visibility = Visibility.Visible;
-        ShowHeadline();
-    }
-
-    private static async Task CheckAsync<T>(HomeCard card, Func<T> check, Action<T> show)
-    {
-        try
-        {
-            show(await Task.Run(check));
-        }
-        catch
-        {
-            card.Show(CardState.Unknown, "Something got in the way. Click to try again.");
-        }
+        if (_pc is RemotePc { IsConnected: false } remote) await remote.ConnectAsync();
+        else await _pc.CheckAsync();
     }
 
     private void ShowHeadline()
     {
-        if (_checked.All(card => card.State == CardState.NotChecked))
+        var connected = _pc is not RemotePc { IsConnected: false };
+        var connecting = _pc is RemotePc { IsConnecting: true };
+
+        Cards.IsEnabled = connected;
+        Cards.Opacity = connected ? 1 : 0.5;
+        Progress.Visibility = _pc.IsChecking || connecting ? Visibility.Visible : Visibility.Collapsed;
+        CheckButton.Visibility = _pc.IsChecking || connecting ? Visibility.Collapsed : Visibility.Visible;
+
+        if (!connected)
         {
-            Headline.Text = "Let's check your PC";
+            Headline.Text = connecting ? $"Connecting to {_pc.Name}…" : $"{_pc.Name} isn't connected";
+            SubHeadline.Text = connecting ? "This can take a moment." : ((RemotePc)_pc).Problem ?? "";
+            CheckButton.Content = "Try again";
+            return;
+        }
+
+        if (_pc.IsChecking)
+        {
+            Headline.Text = _pc.IsThisPc ? "Checking your PC…" : $"Checking {_pc.Name}…";
+            SubHeadline.Text = "This takes about half a minute. We're only looking, not changing anything.";
+            return;
+        }
+
+        if (_pc.IsUnchecked)
+        {
+            Headline.Text = _pc.IsThisPc ? "Let's check your PC" : $"Let's check {_pc.Name}";
             SubHeadline.Text = "We'll look for things that could make it run better, then let you decide what to do.";
-            CheckButton.Content = "Check my PC";
+            CheckButton.Content = _pc.IsThisPc ? "Check my PC" : "Check this PC";
             return;
         }
 
         CheckButton.Content = "Check again";
 
-        var toLookAt = _checked.Count(card => card.State == CardState.LookAt);
-        if (toLookAt > 0)
+        if (_pc.WorthALook > 0)
         {
-            Headline.Text = $"{Words.Count(toLookAt, "thing")} worth a look";
+            Headline.Text = $"{Words.Count(_pc.WorthALook, "thing")} worth a look";
             SubHeadline.Text = "Click anything marked \"Take a look\" to see more. You decide what happens.";
         }
-        else if (_checked.Any(card => card.State is CardState.NotChecked or CardState.Unknown))
+        else if (!_pc.IsFullyChecked)
         {
             Headline.Text = "So far, so good";
-            SubHeadline.Text = "Check your whole PC to see the rest.";
+            SubHeadline.Text = "Check the whole PC to see the rest.";
         }
         else
         {
-            Headline.Text = "Your PC looks good";
+            Headline.Text = _pc.IsThisPc ? "Your PC looks good" : $"{_pc.Name} looks good";
             SubHeadline.Text = "There's nothing you need to do.";
-        }
-    }
-
-    private void ShowCleanUp(CleanUpScan scan)
-    {
-        if (scan.LeftoverBytes >= WorthCleaningBytes)
-        {
-            _cleanUp.Show(CardState.LookAt, $"{Words.Size(scan.LeftoverBytes)} of leftover files can be removed");
-        }
-        else if (scan.PersonalFiles.Count > 0)
-        {
-            _cleanUp.Show(CardState.Optional, $"{Words.Count(scan.PersonalFiles.Count, "item")} in your Downloads you may not need");
-        }
-        else
-        {
-            _cleanUp.Show(CardState.Good, "Your PC is already tidy");
-        }
-    }
-
-    private void ShowStartUp(StartUpScan scan) => _startUp.Show(
-        scan.OnCount >= ManyStartUpApps ? CardState.LookAt : CardState.Good,
-        scan.OnCount == 0
-            ? "No extra apps open when you turn on your PC"
-            : $"{Words.Count(scan.OnCount, "app opens", "apps open")} when you turn on your PC");
-
-    private void ShowBackground(List<BackgroundApp> apps) => _background.Show(
-        // A few quiet apps in the background are normal, so only suggest closing them when it would really help.
-        apps.Count == 0 ? CardState.Good
-            : apps.Sum(app => app.Parts.Sum(part => part.WorkingSetBytes)) >= WorthClosingBytes ? CardState.LookAt
-            : CardState.Optional,
-        apps.Count > 0
-            ? $"{Words.Count(apps.Count, "app is", "apps are")} running but not being used"
-            : "No unused apps are running");
-
-    private void ShowExtraApps(List<ExtraApp> apps) => _extraApps.Show(
-        apps.Count > 0 ? CardState.Optional : CardState.Good,
-        apps.Count > 0
-            ? $"{Words.Count(apps.Count, "app")} that came with Windows, if you want to remove any"
-            : "No unneeded extras found");
-
-    private void ShowHealth(List<HealthItem> items)
-    {
-        if (items.FirstOrDefault(item => item.Level == HealthLevel.LookAt) is { } problem)
-        {
-            _health.Show(CardState.LookAt, $"{problem.Title}: click to see more");
-        }
-        else if (items.Any(item => item.Level == HealthLevel.Unknown))
-        {
-            _health.Show(CardState.Unknown, "Some things couldn't be checked");
-        }
-        else
-        {
-            _health.Show(CardState.Good, "No problems found");
         }
     }
 
     private void Card_Click(object sender, RoutedEventArgs e) => ((HomeCard)((FrameworkElement)sender).DataContext).Open();
 
+    private void ShowRepair()
+    {
+        if (_pc.RepairStep is { } step) _repair.Show(CardState.Checking, step);
+        else _repair.Show(CardState.NotChecked, _pc.LastRepair switch
+        {
+            null => _repair.About,
+            PermissionResult.Done => _pc.IsThisPc ? "Finished" : "Finished. Restart that PC when it suits whoever uses it",
+            PermissionResult.Refused => _pc.IsThisPc
+                ? "Not started, because Windows wasn't given permission"
+                : "Not started. On that PC, switch \"Let another PC look after this one\" off and on again",
+            _ => "The repair didn't finish. You can try again"
+        });
+    }
+
     private async void Repair()
     {
-        if (_repair.State == CardState.Checking) return; // already running in its own window
+        if (_pc.RepairStep != null) return; // already running
 
         if (!ConfirmDialog.Ask("Repair Windows?",
-                "Windows will check its own files and replace any that are damaged. Your documents, photos and apps aren't touched.\n\n" +
-                "It can take up to half an hour, and you can keep using your PC. Windows will ask for your permission first.",
-                "Start repair"))
+                "Windows will check its own files and replace any that are damaged. Documents, photos and apps aren't touched.\n\n" +
+                (_pc.IsThisPc
+                    ? "It can take up to half an hour, and you can keep using your PC. Windows will ask for your permission first."
+                    : "It can take up to half an hour, and that PC can be used in the meantime. It must stay switched on, and plugged in if it's a laptop."),
+                "Start repair", pc: _pc))
         {
             return;
         }
 
-        _repair.Show(CardState.Checking, "Running in its own window");
-        var result = await Elevation.RunAsync(RepairWindow.AdministratorCommand);
-        _repair.Show(CardState.NotChecked, result switch
-        {
-            PermissionResult.Done => "Finished",
-            PermissionResult.Refused => "Not started, because Windows wasn't given permission",
-            _ => "The repair didn't finish. You can try again"
-        });
+        await _pc.RepairAsync();
     }
 }

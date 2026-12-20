@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Text.Json.Serialization;
 
 namespace UtilitySuite.Services;
 
@@ -6,6 +7,9 @@ namespace UtilitySuite.Services;
 public class Choice : INotifyPropertyChanged
 {
     private bool _isSelected;
+
+    // Set when it's offered to another PC, which uses it to say which item it means.
+    public string Key { get; set; } = string.Empty;
 
     public required string Name { get; init; }
     public required string Description { get; init; }
@@ -16,6 +20,7 @@ public class Choice : INotifyPropertyChanged
     // Something the user should know before ticking it.
     public string? Warning { get; init; }
 
+    [JsonIgnore]
     public bool IsSelected
     {
         get => _isSelected;

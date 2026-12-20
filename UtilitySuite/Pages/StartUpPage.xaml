@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <DockPanel Margin="32,0,32,24">
         <TextBlock DockPanel.Dock="Top" Style="{StaticResource Body}" Margin="0,0,0,14"
-                   Text="These apps open by themselves when you turn on your PC. Switch off the ones you don't need straight away. They stay installed, still work when you open them, and you can switch them back on here at any time." />
+                   Text="These apps open by themselves when the PC is turned on. Switch off the ones that aren't needed straight away. They stay installed, still work when you open them, and you can switch them back on here at any time." />
 
         <TextBlock x:Name="Message" DockPanel.Dock="Top" Style="{StaticResource Body}" Margin="0,0,0,12" Visibility="Collapsed"
                    Foreground="{DynamicResource SystemFillColorCautionBrush}" AutomationProperties.LiveSetting="Polite" />

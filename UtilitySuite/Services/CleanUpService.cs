@@ -19,7 +19,13 @@ public sealed class PersonalFile : Choice
 public sealed record CleanUpScan(
     IReadOnlyList<string> LeftoverPaths,
     long LeftoverBytes,
-    IReadOnlyList<PersonalFile> PersonalFiles);
+    IReadOnlyList<PersonalFile> PersonalFiles)
+{
+    // See Choice.Key.
+    public string Key { get; set; } = string.Empty;
+}
+
+public sealed record CleanUpResult(int Deleted, long BytesFreed, int Recycled, long BytesRecycled, int LeftAlone);
 
 public static class CleanUpService
 {
@@ -74,12 +80,15 @@ public static class CleanUpService
             personal);
     }
 
-    public static CleanupReport CleanUp(IEnumerable<string> leftoverPaths, IEnumerable<PersonalFile> personalFiles)
+    public static CleanUpResult CleanUp(IEnumerable<string> leftoverPaths, IEnumerable<PersonalFile> personalFiles)
     {
         // Never remove a copy if the one we promised to keep has gone in the meantime.
         var stillSafe = personalFiles.Where(file => file.KeptCopy == null || File.Exists(file.KeptCopy));
 
-        return new CleanupExecutor(new CleanupSafetyValidator(CleanupFolders.All()))
+        var report = new CleanupExecutor(new CleanupSafetyValidator(CleanupFolders.All()))
             .Execute(leftoverPaths.Concat(stillSafe.Select(file => file.FilePath)));
+
+        return new CleanUpResult(report.DeletedCount, report.BytesFreed, report.RecycledCount, report.BytesRecycled,
+            report.SkippedCount + report.FailedCount);
     }
 }

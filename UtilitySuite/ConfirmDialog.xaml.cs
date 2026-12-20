@@ -1,13 +1,21 @@
 using System.Windows;
+using UtilitySuite.Services;
 
 namespace UtilitySuite;
 
 // Every question the app asks looks the same: what will happen, then two clearly worded buttons.
 public partial class ConfirmDialog : Window
 {
-    private ConfirmDialog(string question, string explanation, string yes, string? no)
+    private ConfirmDialog(string question, string explanation, string yes, string? no, Pc? pc = null)
     {
         InitializeComponent();
+
+        // So nobody changes one PC while thinking of another.
+        if (pc is { IsThisPc: false })
+        {
+            Where.Text = $"On {pc.Name}";
+            Where.Visibility = Visibility.Visible;
+        }
 
         Question.Text = question;
         Explanation.Text = explanation;
@@ -32,8 +40,8 @@ public partial class ConfirmDialog : Window
         WindowStartupLocation = Owner == null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner;
     }
 
-    public static bool Ask(string question, string explanation, string yes, string no = "Cancel") =>
-        new ConfirmDialog(question, explanation, yes, no).ShowDialog() == true;
+    public static bool Ask(string question, string explanation, string yes, string no = "Cancel", Pc? pc = null) =>
+        new ConfirmDialog(question, explanation, yes, no, pc).ShowDialog() == true;
 
     public static void Tell(string title, string message) =>
         new ConfirmDialog(title, message, "OK", no: null).ShowDialog();

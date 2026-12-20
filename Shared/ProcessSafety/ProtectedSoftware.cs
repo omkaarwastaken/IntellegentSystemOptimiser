@@ -67,6 +67,9 @@ namespace UtilitySuite.Shared.ProcessSafety
             "Afterburner", "RivaTuner", "Corsair", "NZXT", "Gigabyte", "EVGA", "SpeedFan", "FanControl", "Fan Control",
             "Argus Monitor", "ThrottleStop");
 
+        private static readonly string HelperFolder = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Utility Suite");
+
         private static readonly Regex Accessibility = WordList(
             "NVDA", "NV Access", "JAWS", "Freedom Scientific", "Vispero", "ZoomText", "Dolphin Computer Access",
             "Tobii", "Dragon NaturallySpeaking");
@@ -89,6 +92,10 @@ namespace UtilitySuite.Shared.ProcessSafety
             }
 
             if (IsInside(fullPath, WindowsFolder)) return ProtectionReason.Windows;
+
+            // Our own helper (see UtilitySuite\Remote\HelperSetup.cs). Closing it, or keeping it from starting, would cut
+            // the user off from a PC they look after from another one. They switch it off under My PCs instead.
+            if (IsInside(fullPath, HelperFolder)) return ProtectionReason.Windows;
             if (SecurityFolders.Any(folder => IsInside(fullPath, folder))) return ProtectionReason.Security;
 
             // Store packages that are part of Windows itself rather than apps someone installed.

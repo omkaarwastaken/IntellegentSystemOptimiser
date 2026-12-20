@@ -6,23 +6,40 @@ namespace UtilitySuite.Pages;
 
 public partial class StartUpPage : UserControl
 {
-    public StartUpPage()
+    private readonly Pc _pc;
+
+    public StartUpPage(Pc pc)
     {
+        _pc = pc;
         InitializeComponent();
         Loaded += async (_, _) => await LoadAsync();
     }
 
     private async Task LoadAsync()
     {
-        // Quick to read, and may have been changed in Windows Settings, so always look afresh.
-        var scan = await Task.Run(StartUpService.Scan);
-        PcCheck.StartUp = scan;
+        StartUpScan scan;
+        try
+        {
+            // Quick to read, and may have been changed in Windows Settings, so always look afresh.
+            scan = await _pc.ScanStartUpAsync();
+        }
+        catch (PcException ex)
+        {
+            ShowMessage(ex.Message);
+            return;
+        }
+        finally
+        {
+            Busy.Visibility = Visibility.Collapsed;
+        }
 
-        Busy.Visibility = Visibility.Collapsed;
+        _pc.Results.StartUp = scan;
+        _pc.Refreshed(Area.StartUp);
+
         Apps.ItemsSource = scan.Apps;
-        ProtectedNote.Text = (scan.Apps.Count == 0 ? "No extra apps open when you turn on your PC. " : "")
+        ProtectedNote.Text = (scan.Apps.Count == 0 ? "No extra apps open when the PC is turned on. " : "")
             + (scan.ProtectedCount > 0
-                ? $"{Words.Count(scan.ProtectedCount, "other item isn't", "other items aren't")} shown, because your PC may need {(scan.ProtectedCount == 1 ? "it" : "them")} or we couldn't tell what {(scan.ProtectedCount == 1 ? "it is" : "they are")}."
+                ? $"{Words.Count(scan.ProtectedCount, "other item isn't", "other items aren't")} shown, because the PC may need {(scan.ProtectedCount == 1 ? "it" : "them")} or we couldn't tell what {(scan.ProtectedCount == 1 ? "it is" : "they are")}."
                 : "");
     }
 
@@ -33,18 +50,34 @@ public partial class StartUpPage : UserControl
 
         Message.Visibility = Visibility.Collapsed;
         Apps.IsEnabled = false;
-        var result = await StartUpService.SetAsync(app, turnOn);
+
+        string? problem;
+        try
+        {
+            problem = await _pc.SetStartUpAsync(app, turnOn) switch
+            {
+                PermissionResult.Done => null,
+                PermissionResult.Refused when !_pc.IsThisPc => $"{app.Name} wasn't changed. On that PC, open My PCs and switch \"Let another PC look after this one\" off and on again.",
+                PermissionResult.Refused => $"{app.Name} wasn't changed, because Windows wasn't given permission.",
+                _ => $"Windows didn't let us change {app.Name}."
+            };
+        }
+        catch (PcException ex)
+        {
+            problem = ex.Message;
+        }
+
         Apps.IsEnabled = true;
 
         // Setting this even when nothing changed puts the switch back to where it really is.
-        app.IsOn = result == PermissionResult.Done ? turnOn : app.IsOn;
+        app.IsOn = problem == null ? turnOn : app.IsOn;
+        _pc.Refreshed(Area.StartUp);
+        if (problem != null) ShowMessage(problem);
+    }
 
-        if (result != PermissionResult.Done)
-        {
-            Message.Text = result == PermissionResult.Refused
-                ? $"{app.Name} wasn't changed, because Windows wasn't given permission."
-                : $"Windows didn't let us change {app.Name}.";
-            Message.Visibility = Visibility.Visible;
-        }
+    private void ShowMessage(string text)
+    {
+        Message.Text = text;
+        Message.Visibility = Visibility.Visible;
     }
 }

@@ -28,7 +28,7 @@
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
         <StackPanel Margin="32,0,32,24">
-            <TextBlock Style="{StaticResource Body}" Margin="0,0,0,14" Text="Here's how your PC has been doing. This page only looks; it never changes anything." />
+            <TextBlock x:Name="Intro" Style="{StaticResource Body}" Margin="0,0,0,14" Text="Here's how your PC has been doing. This page only looks; it never changes anything." />
 
             <ProgressBar x:Name="Busy" Height="4" IsIndeterminate="True" Margin="0,20" AutomationProperties.Name="Checking" />
             <ItemsControl x:Name="Items" ItemTemplate="{StaticResource HealthRow}" Focusable="False" />

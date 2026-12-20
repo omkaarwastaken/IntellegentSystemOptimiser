@@ -1,15 +1,28 @@
+using System.Net;
 using System.Windows;
 using System.Windows.Threading;
+using UtilitySuite.Remote;
 using UtilitySuite.Services;
 
 namespace UtilitySuite;
 
 public partial class App : Application
 {
+    private Mutex? _onlyHelper; // kept for as long as the helper runs, so there's never a second one
+
+    // What to open. Only the tests set this, to try one window on its own.
+    public Action? Open { get; init; }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         DispatcherUnhandledException += OnUnexpectedError;
+
+        if (Open != null)
+        {
+            Open();
+            return;
+        }
 
         switch (e.Args)
         {
@@ -20,6 +33,24 @@ public partial class App : Application
 
             case [StartUpService.AdministratorCommand, ..]:
                 Shutdown(StartUpService.ApplyAsAdministrator(e.Args) ? 0 : 1);
+                break;
+
+            // Keeps running out of sight, on a PC that's being looked after from another one.
+            case [HelperSetup.Command]:
+                _onlyHelper = new Mutex(initiallyOwned: true, @"Local\UtilitySuite.Helper", out var isOnly);
+                if (!isOnly)
+                {
+                    Shutdown();
+                    break;
+                }
+
+                ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                var store = RemoteStore.ForThisUser;
+                var helper = new HelperWindow(store, new HelperHost(store, new HelperPc(), IPAddress.IPv6Any));
+                HelperSignals.Listen(
+                    show: () => Dispatcher.BeginInvoke(helper.ShowForSetUp),
+                    stop: () => Dispatcher.BeginInvoke(helper.Stop));
+                helper.Start();
                 break;
 
             default:

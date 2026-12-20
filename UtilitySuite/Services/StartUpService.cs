@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Text.Json.Serialization;
 using IntellegentSystemOptimiser.Enumerators;
 using IntellegentSystemOptimiser.Safety;
 using IntellegentSystemOptimiser.Startup.Execution;
@@ -13,7 +14,13 @@ public sealed class StartUpApp : INotifyPropertyChanged
 
     public required string Name { get; init; }
     public required string Description { get; init; }
-    public required StartupCandidate Entry { get; init; }
+
+    // Null for an app on another PC, which keeps this to itself.
+    [JsonIgnore]
+    public StartupCandidate? Entry { get; init; }
+
+    // See Choice.Key.
+    public string Key { get; set; } = string.Empty;
 
     public bool IsOn
     {
@@ -39,7 +46,8 @@ public static class StartUpService
 
     private const string EveryoneOnThisPc = "HKLM";
 
-    public static StartUpScan Scan()
+    // asksPermission: whether Windows will ask the user before changing an app that's shared by everyone on the PC.
+    public static StartUpScan Scan(bool asksPermission = true)
     {
         var validator = new StartupSafetyValidator();
         var all = StartupEnumerator.ListStartupCandidates();
@@ -53,7 +61,7 @@ public static class StartUpService
                 return new StartUpApp
                 {
                     Name = details.Name,
-                    Description = NeedsPermission(entry) ? $"{maker} · Windows will ask for permission" : maker,
+                    Description = asksPermission && NeedsPermission(entry) ? $"{maker} · Windows will ask for permission" : maker,
                     Entry = entry,
                     IsOn = entry.IsEnabled
                 };
@@ -67,16 +75,18 @@ public static class StartUpService
 
     public static Task<PermissionResult> SetAsync(StartUpApp app, bool on)
     {
-        if (!NeedsPermission(app.Entry) || Elevation.IsAdministrator)
+        if (!NeedsPermission(app.Entry!) || Elevation.IsAdministrator)
         {
-            return Task.Run(() => Apply(app.Entry, on) ? PermissionResult.Done : PermissionResult.Failed);
+            return Task.Run(() => Apply(app.Entry!, on) ? PermissionResult.Done : PermissionResult.Failed);
         }
 
-        return Elevation.RunAsync(AdministratorCommand, on ? "on" : "off",
-            app.Entry.Source.ToString(), app.Entry.RegistryKeyPath ?? "", app.Entry.Identifier);
+        return Elevation.RunAsync(AdministratorArguments(app, on));
     }
 
-    // Runs in the second, administrator copy of the app. It doesn't trust what it was told: it looks the entry
+    public static string[] AdministratorArguments(StartUpApp app, bool on) =>
+        [AdministratorCommand, on ? "on" : "off", app.Entry!.Source.ToString(), app.Entry.RegistryKeyPath ?? "", app.Entry.Identifier];
+
+    // Runs with administrator rights, in a second copy of the app or in the helper's task (see AdministratorJobs). It doesn't trust what it was told: it looks the entry
     // up again for itself and applies the same safety rules, so it can only ever switch an ordinary start-up
     // app on or off.
     public static bool ApplyAsAdministrator(string[] arguments)
@@ -108,5 +118,5 @@ public static class StartUpService
         }
     }
 
-    private static bool NeedsPermission(StartupCandidate entry) => entry.RegistryHive == EveryoneOnThisPc;
+    public static bool NeedsPermission(StartupCandidate entry) => entry.RegistryHive == EveryoneOnThisPc;
 }

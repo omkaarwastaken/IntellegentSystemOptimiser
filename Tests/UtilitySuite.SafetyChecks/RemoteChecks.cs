@@ -32,11 +32,25 @@ public sealed class RemoteChecks(Action<string, bool> check, string lab)
         }
     }
 
-    private Task RunAllAsync() => Task.WhenAll(
-        PairingAsync(), WrongCodesAsync(), CodeRunsOutAsync(), SomeoneInTheMiddleAsync(), FakeHelperAsync(), StrangersAsync(), DisconnectWhileWaitingAsync(),
-        EveryJobAsync(), MadeUpRequestsAsync(), NonsenseAsync(), PauseAndRemoveAsync(), LostConnectionAsync(),
-        NewAddressAsync(), RepairAsync(), SeveralPcsAsync(), RealPcAsync(), AdministratorJobsAsync(), Task.Run(HelperIsProtected),
-        Task.Run(RealSetUpAsync));
+    private async Task RunAllAsync()
+    {
+        Func<Task>[] parts =
+        [
+            PairingAsync, WrongCodesAsync, CodeRunsOutAsync, SomeoneInTheMiddleAsync, FakeHelperAsync, StrangersAsync, DisconnectWhileWaitingAsync,
+            EveryJobAsync, MadeUpRequestsAsync, NonsenseAsync, PauseAndRemoveAsync, LostConnectionAsync,
+            NewAddressAsync, RepairAsync, SeveralPcsAsync, RealPcAsync, AdministratorJobsAsync, HelperIsProtectedAsync, RealSetUpAsync
+        ];
+
+        // Codes take a lot of calculating, on purpose. With too many parts at once, a slow computer would run into time limits.
+        using var turns = new SemaphoreSlim(Math.Clamp(Environment.ProcessorCount / 2, 1, 8));
+        await Task.WhenAll(parts.Select(part => Task.Run(async () =>
+        {
+            await turns.WaitAsync();
+            try { await part(); }
+            catch (Exception ex) { check($"{part.Method.Name} ended early: {ex}", false); }
+            finally { turns.Release(); }
+        })));
+    }
 
     private RemoteStore NewStore()
     {
@@ -75,11 +89,10 @@ public sealed class RemoteChecks(Action<string, bool> check, string lab)
         check("two programs that need it at once agree on it", atOnce.Distinct().Count() == 1);
     }
 
-    private HelperHost Host(Pc pc, RemoteStore? store = null, TimeSpan? patience = null, TimeSpan? codeLifetime = null, int port = 0)
+    private HelperHost Host(Pc pc, RemoteStore? store = null, TimeSpan? codeLifetime = null, int port = 0)
     {
         var host = new HelperHost(store ?? NewStore(), pc, IPAddress.Loopback, port)
         {
-            Patience = patience ?? TimeSpan.FromSeconds(20),
             CodeLifetime = codeLifetime ?? TimeSpan.FromMinutes(10)
         };
         host.Start();
@@ -304,8 +317,9 @@ public sealed class RemoteChecks(Action<string, bool> check, string lab)
     {
         var helper = NewStore();
         var main = NewStore();
-        using var host = Host(new PretendPc(), helper, patience: TimeSpan.FromSeconds(1));
+        using var host = Host(new PretendPc(), helper);
         var pc = await AddAsync(main, host);
+        host.Patience = TimeSpan.FromSeconds(1);
 
         // Says nothing, or something that isn't ours.
         foreach (var bytes in new[] { Array.Empty<byte>(), "GET / HTTP/1.1\r\n\r\n"u8.ToArray(), new byte[5000] })
@@ -315,6 +329,8 @@ public sealed class RemoteChecks(Action<string, bool> check, string lab)
             if (bytes.Length > 0) await client.GetStream().WriteAsync(bytes);
             check($"a connection that sends {bytes.Length} bytes of nonsense is dropped", await IsClosedAsync(client));
         }
+
+        host.Patience = TimeSpan.FromSeconds(20); // it must be refused for what it says, not for being slow
 
         // Encrypted properly, but claims that a huge message is on its way.
         using (var client = new TcpClient())
@@ -326,6 +342,7 @@ public sealed class RemoteChecks(Action<string, bool> check, string lab)
         }
 
         // Many at once.
+        host.Patience = TimeSpan.FromSeconds(1);
         var crowd = new List<TcpClient>();
         for (var i = 0; i < 40; i++)
         {
@@ -336,6 +353,7 @@ public sealed class RemoteChecks(Action<string, bool> check, string lab)
 
         check("a crowd doesn't disturb a PC that's connected", (await pc.CheckHealthAsync()).Count == 2);
         await Task.Delay(1500);
+        host.Patience = TimeSpan.FromSeconds(20);
         check("and others can connect again afterwards", await new RemotePc(main, main.Pcs[0]).ConnectAsync());
         crowd.ForEach(client => client.Dispose());
 
@@ -383,7 +401,7 @@ public sealed class RemoteChecks(Action<string, bool> check, string lab)
 
     private async Task DisconnectWhileWaitingAsync()
     {
-        var there = new PretendPc { Delay = TimeSpan.FromSeconds(1) };
+        var there = new PretendPc { Delay = TimeSpan.FromSeconds(2) };
         using var host = Host(there);
         var pc = await AddAsync(NewStore(), host);
         var files = await pc.ScanCleanUpAsync();
@@ -428,7 +446,7 @@ public sealed class RemoteChecks(Action<string, bool> check, string lab)
         using var host = Host(new PretendPc(), helper);
         await AddAsync(main, host);
 
-        var found = await Discovery.FindAsync(host.Port, TimeSpan.FromSeconds(1));
+        var found = await Discovery.FindAsync(host.Port, TimeSpan.FromSeconds(3));
         check("a PC can be found on the network", found.Any(pc => pc.Fingerprint == helper.Identity.Fingerprint && pc.Address == Local));
 
         // 127.0.0.2 is this PC too, but nothing answers there.
@@ -504,7 +522,7 @@ public sealed class RemoteChecks(Action<string, bool> check, string lab)
         var work = new AdministratorJobs.Work(
             step => { step.Report("Step 1"); return Task.FromResult(true); },
             arguments => { lock (changes) changes.Add(string.Join(" ", arguments)); return StartUpService.ApplyAsAdministrator(arguments); });
-        var serving = AdministratorJobs.ServeAsync(me.User!, name, work, TimeSpan.FromSeconds(2));
+        var serving = AdministratorJobs.ServeAsync(me.User!, name, work, TimeSpan.FromSeconds(5));
 
         Task<PermissionResult> Ask(string job, params string[] arguments) => AdministratorJobs.AskAsync(name, job, arguments, null, TimeSpan.FromSeconds(5));
 
@@ -531,7 +549,7 @@ public sealed class RemoteChecks(Action<string, bool> check, string lab)
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { taken = true; }
         check("it won't share its name with another program that's listening", taken);
 
-        check("it closes when there's nothing to do", await Task.WhenAny(serving, Task.Delay(10_000)) == serving);
+        check("it closes when there's nothing to do", await Task.WhenAny(serving, Task.Delay(20_000)) == serving);
     }
 
     private sealed class Told(List<string> steps) : IProgress<string>
@@ -539,7 +557,7 @@ public sealed class RemoteChecks(Action<string, bool> check, string lab)
         public void Report(string step) => steps.Add(step);
     }
 
-    private void HelperIsProtected()
+    private Task HelperIsProtectedAsync()
     {
         var helper = Path.Combine(HelperSetup.InstallFolder, "UtilitySuite.exe");
         check("the helper is never offered in Unused apps", ProtectedSoftware.ClassifyRunning(helper) != ProtectionReason.None);
@@ -567,6 +585,7 @@ public sealed class RemoteChecks(Action<string, bool> check, string lab)
         }
 
         check($"Windows understands the helper's task ({problem})", problem == null);
+        return Task.CompletedTask;
     }
 
     // Needs administrator rights, which GitHub's computers have. Skipped if the helper is really in use on this PC.
@@ -579,14 +598,16 @@ public sealed class RemoteChecks(Action<string, bool> check, string lab)
         }
 
         using var me = WindowsIdentity.GetCurrent();
-        check("the helper can be set up", HelperSetup.ApplyAsAdministrator([HelperSetup.AdministratorCommand, "on", me.User!.Value]));
-        Console.WriteLine(HelperSetup.LastProblem);
+        var isSetUp = HelperSetup.ApplyAsAdministrator([HelperSetup.AdministratorCommand, "on", me.User!.Value]);
+        check($"the helper can be set up ({HelperSetup.LastProblem})", isSetUp);
         check("its task is there", AdministratorJobs.IsSetUp);
 
         // Reaches the real task, which runs as Windows itself, and is turned down there.
-        check("its task answers", await AdministratorJobs.RunAsync(AdministratorJobs.SetStartUp, ["nothing"]) == PermissionResult.Failed);
+        var answer = await AdministratorJobs.RunAsync(AdministratorJobs.SetStartUp, ["nothing"]);
+        check($"its task answers ({answer})", answer == PermissionResult.Failed);
 
-        check("the helper can be taken away", HelperSetup.ApplyAsAdministrator([HelperSetup.AdministratorCommand, "off", me.User!.Value]));
+        var isGone = HelperSetup.ApplyAsAdministrator([HelperSetup.AdministratorCommand, "off", me.User!.Value]);
+        check($"the helper can be taken away ({HelperSetup.LastProblem})", isGone);
         check("and nothing is left behind", !AdministratorJobs.IsSetUp && !Directory.Exists(HelperSetup.InstallFolder));
     }
 }

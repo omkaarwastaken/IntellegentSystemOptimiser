@@ -26,7 +26,7 @@ public sealed class HelperHost(RemoteStore store, Pc pc, IPAddress listenOn, int
     private int _wrongTries;
 
     // How long a new connection may take to say who it is.
-    public TimeSpan Patience { get; init; } = TimeSpan.FromSeconds(20);
+    public TimeSpan Patience { get; set; } = TimeSpan.FromSeconds(20);
 
     public TimeSpan CodeLifetime { get; init; } = TimeSpan.FromMinutes(10);
 

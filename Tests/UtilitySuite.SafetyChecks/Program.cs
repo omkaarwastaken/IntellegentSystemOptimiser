@@ -56,6 +56,12 @@ void Check(string what, bool ok)
 
         failures++;
         Console.WriteLine($"FAILED: {what}");
+
+        // GitHub shows lines like this on the page of the run, where anyone can see them.
+        if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true")
+        {
+            Console.WriteLine($"::error::{what.Replace("%", "%25").Replace("\r", "").Replace("\n", "%0A")}");
+        }
     }
 }
 

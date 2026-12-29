@@ -40,6 +40,10 @@ approval in person, when it's set up.
 
 - **Two roles.** The helper listens on port 47821 on the PC being looked after. The main PC connects to it. PCs find each
   other with a local broadcast; a name or address can be typed instead.
+- **PCs that aren't set up yet.** Add a PC also names Windows PCs that don't answer that broadcast, greyed out, with what to
+  do on them. Otherwise "nothing found" looks like a fault. It asks in two ways that Windows answers by itself: who shares
+  updates (mDNS, `_dosvc._tcp`), and who is in `WORKGROUP` (NetBIOS). Either is enough. PCs with both off aren't listed. The
+  names are only shown, never connected to, and anything that isn't a valid PC name is dropped.
 - **Trust.** Each PC makes its own certificate, with a private key that Windows keeps and never hands out. All traffic is
   TLS, and each side only accepts certificates it has been paired with. Pairing uses an 8-character one-time code that
   proves both certificates to each other, so a PC in the middle can't join in. A code lasts 10 minutes or 5 wrong tries.

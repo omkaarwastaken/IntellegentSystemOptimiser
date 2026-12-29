@@ -144,7 +144,8 @@ Every list, button and question appears there, so you don't have to walk to the 
 ### What you need
 
 - The newest Utility Suite on each PC. [Download it](#install-it) on each one.
-- All the PCs on the same network, such as the same Wi-Fi. A guest Wi-Fi often keeps PCs apart, so use the normal one.
+- All the PCs on the same network. Wi-Fi, a cable or both is fine, if they go to the same router. A guest Wi-Fi often keeps
+  PCs apart, so use the normal one.
 - The other PC switched on, with someone signed in. It can't be reached while it's asleep.
 
 ### Set it up
@@ -162,6 +163,9 @@ You do this once for each PC you want to look after.
 
 4. Open Utility Suite, click **My PCs**, then **Add a PC**.
 5. Choose the other PC, type the code, and give the PC a name you'll recognise, such as "Dad's laptop". Click **Add**.
+
+If the other PC says **found, but not set up yet**, it's on your network but steps 1 to 3 haven't been done on it. Do them
+there, then click **Look again**.
 
 From then on the two PCs find each other by themselves whenever both are on.
 
@@ -238,7 +242,8 @@ No such list can be perfect, so the golden rule still applies: if you don't reco
 | Your Temp folder still has files in it after a clean-up | That's normal. Newer files may belong to an app that's open. Restart your PC, then look again the next day. Empty folders go after a week. |
 | "Windows wasn't given permission" | Try again and choose **Yes**. If it wants a password, ask whoever set up the PC. |
 | "Windows couldn't fix everything" after a repair | Restart, check your internet connection, and try once more. If it keeps happening, ask someone for help. |
-| Your other PC isn't found when you add it | Check that it's on, on the same Wi-Fi, and that **Let another PC look after this one** is on there. Click **Look again**, or type the name shown under its code. |
+| "Found, but not set up yet" beside your other PC | On that PC, open the newest Utility Suite, click **My PCs**, and switch on **Let another PC look after this one**. Then click **Look again** on your main PC. If it's already on there, sign in to that PC, or restart it. |
+| Your other PC isn't listed at all when you add it | Check that it's on, on the same network, and that **Let another PC look after this one** is on there. Click **Look again**, or type the name shown under its code. |
 | "That code isn't right" or "isn't showing a code" | On the other PC, open **My PCs**, click **Show a code**, and type the new code. |
 | "Not connected" beside a PC | Wake that PC and sign in. It reconnects by itself within about 10 seconds. If not, restart it. |
 | "That PC has a different version" | [Update both PCs](#updating-and-removing-it), including the helper on the other one. |
@@ -253,7 +258,8 @@ No such list can be perfect, so the golden rule still applies: if you don't reco
 
 **Does it send my information anywhere?** No. It has no accounts, adverts or tracking. It only goes online through
 Windows' own tools, when you check for device updates or repair Windows. If you set up **My PCs**, your own PCs also talk
-directly to each other, [inside your network](#is-it-safe).
+directly to each other, [inside your network](#is-it-safe). While **Add a PC** is open, it also asks the Windows PCs on your
+network for their names, so it can show which ones aren't set up yet.
 
 **Will it make my PC much faster?** It helps most if your drive is nearly full or many apps open at start-up. Otherwise
 the difference may be small.
@@ -369,7 +375,7 @@ powershell -ExecutionPolicy Bypass -File Packaging\Test-Package.ps1 -Package Uti
 ### Safety checks
 
 Run these after any change. They use files and programs they create themselves, and clean up afterwards. They finish with
-a line such as `385 passed, 0 failed.` The total varies with what's running on your PC; the failures must be 0.
+a line such as `390 passed, 0 failed.` The total varies with what's running on your PC; the failures must be 0.
 
 ```powershell
 dotnet run --project Tests\UtilitySuite.SafetyChecks

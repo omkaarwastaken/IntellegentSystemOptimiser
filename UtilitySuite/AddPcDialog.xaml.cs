@@ -6,6 +6,14 @@ using UtilitySuite.Services;
 
 namespace UtilitySuite;
 
+// One line in the list. Only a PC that's ready can be chosen.
+public sealed record PcChoice(string Label, FoundPc? Ready)
+{
+    public bool IsReady => Ready != null;
+
+    public override string ToString() => Label; // what a screen reader says
+}
+
 public partial class AddPcDialog : Window
 {
     private readonly MyPcs _pcs;
@@ -34,15 +42,17 @@ public partial class AddPcDialog : Window
         LookButton.IsEnabled = false;
         FoundNote.Text = "Looking for PCs on your network…";
 
-        var found = await Discovery.FindAsync(RemoteStore.DefaultPort, TimeSpan.FromSeconds(2.5));
+        var wait = TimeSpan.FromSeconds(2.5);
+        var looking = Discovery.FindAsync(RemoteStore.DefaultPort, wait);
+        var nearby = await NearbyPcs.FindAsync(wait);
         var me = RemoteStore.ForThisUser.Identity.Fingerprint;
-        var others = found.Where(pc => pc.Fingerprint != me).ToList();
+        var ready = (await looking).Where(pc => pc.Fingerprint != me).ToList();
+        var notSetUp = NearbyPcs.NotSetUp(nearby, ready);
 
-        Found.ItemsSource = others;
-        if (others.Count > 0 && Address.Text.Length == 0) Found.SelectedIndex = 0;
-        FoundNote.Text = others.Count > 0
-            ? "Not in the list? Type its name or address instead:"
-            : "None found yet. Check that it's switched on there and on the same network, then look again. Or type its name or address:";
+        Found.ItemsSource = ready.Select(pc => new PcChoice(pc.Name, pc))
+            .Concat(notSetUp.Select(name => new PcChoice($"{name} (found, but not set up yet)", null))).ToList();
+        if (ready.Count > 0 && Address.Text.Length == 0) Found.SelectedIndex = 0;
+        FoundNote.Text = NearbyPcs.Advice(ready.Count, notSetUp);
         LookButton.IsEnabled = true;
     }
 
@@ -60,7 +70,7 @@ public partial class AddPcDialog : Window
         UpdateAdd();
     }
 
-    private string? Chosen => Found.SelectedItem is FoundPc pc ? pc.Address : Address.Text.Trim() is { Length: > 0 } typed ? typed : null;
+    private string? Chosen => Found.SelectedItem is PcChoice { Ready: { } pc } ? pc.Address : Address.Text.Trim() is { Length: > 0 } typed ? typed : null;
 
     private void UpdateAdd()
     {

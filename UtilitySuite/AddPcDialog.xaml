@@ -12,7 +12,18 @@
             <Button x:Name="LookButton" DockPanel.Dock="Right" Content="Look again" Click="Look_Click" FontSize="13" Padding="12,5" />
             <TextBlock Style="{StaticResource Heading}" FontSize="15" Text="1. Choose the PC" VerticalAlignment="Center" />
         </DockPanel>
-        <ListBox x:Name="Found" MinHeight="44" MaxHeight="150" FontSize="15" DisplayMemberPath="Name" SelectionChanged="Found_Changed" AutomationProperties.Name="PCs found" />
+        <ListBox x:Name="Found" MinHeight="44" MaxHeight="150" FontSize="15" DisplayMemberPath="Label" SelectionChanged="Found_Changed" AutomationProperties.Name="PCs found">
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                    <Setter Property="IsEnabled" Value="{Binding IsReady}" />
+                    <Style.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.6" />
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </ListBox.ItemContainerStyle>
+        </ListBox>
         <TextBlock x:Name="FoundNote" Style="{StaticResource Quiet}" Margin="0,6,0,0" AutomationProperties.LiveSetting="Polite" />
         <TextBox x:Name="Address" FontSize="15" Margin="0,6,0,0" Padding="8,6" TextChanged="Input_Changed" AutomationProperties.Name="Name or address of the PC" />
 

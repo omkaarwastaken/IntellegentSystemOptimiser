@@ -18,13 +18,25 @@ public static class Discovery
 
     public static async Task<List<FoundPc>> FindAsync(int port, TimeSpan wait, CancellationToken cancel = default)
     {
+        var found = await AskEverywhereAsync([(Encoding.ASCII.GetBytes(Question), new IPEndPoint(IPAddress.Broadcast, port))], Read, wait, cancel);
+        return found.DistinctBy(pc => pc.Fingerprint).OrderBy(pc => pc.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+        static FoundPc? Read(UdpClient socket, UdpReceiveResult received) => ReadAnswer(received.Buffer) is { } answer
+            ? new FoundPc(RemoteStore.CleanName(answer.Name), answer.Fingerprint, received.RemoteEndPoint.Address.ToString())
+            : null;
+    }
+
+    // Collects whatever "read" can make of the answers. A PC can be on several networks at once, for example Wi-Fi and a
+    // cable, so this asks on each of them.
+    internal static async Task<List<T>> AskEverywhereAsync<T>(
+        (byte[] Question, IPEndPoint To)[] questions, Func<UdpClient, UdpReceiveResult, T?> read, TimeSpan wait, CancellationToken cancel) where T : class
+    {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         limit.CancelAfter(wait);
 
-        // A PC can be on several networks at once, for example Wi-Fi and a cable. Ask on each of them.
-        var answers = await Task.WhenAll(LocalAddresses().Select(address => AskAsync(address, port, limit.Token)));
+        var answers = await Task.WhenAll(LocalAddresses().Select(address => AskAsync(address, questions, read, limit.Token)));
         cancel.ThrowIfCancellationRequested();
-        return answers.SelectMany(found => found).DistinctBy(pc => pc.Fingerprint).OrderBy(pc => pc.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        return answers.SelectMany(found => found).ToList();
     }
 
     // Answers the question until cancelled.
@@ -56,20 +68,26 @@ public static class Discovery
         .Select(address => address.Address)
         .Where(address => address.AddressFamily == AddressFamily.InterNetwork);
 
-    private static async Task<List<FoundPc>> AskAsync(IPAddress from, int port, CancellationToken cancel)
+    private static async Task<List<T>> AskAsync<T>(
+        IPAddress from, (byte[] Question, IPEndPoint To)[] questions, Func<UdpClient, UdpReceiveResult, T?> read, CancellationToken cancel) where T : class
     {
-        var found = new List<FoundPc>();
+        var found = new List<T>();
         try
         {
             using var socket = new UdpClient(new IPEndPoint(from, 0)) { EnableBroadcast = true };
-            var everyone = new IPEndPoint(IPAddress.IsLoopback(from) ? from : IPAddress.Broadcast, port);
+            socket.Client.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastInterface, from.GetAddressBytes());
 
             // Wi-Fi often loses a message like this, so ask a few times.
             var asking = Task.Run(async () =>
             {
                 for (var i = 0; i < 3; i++)
                 {
-                    await socket.SendAsync(Encoding.ASCII.GetBytes(Question), everyone, cancel);
+                    foreach (var (question, to) in questions)
+                    {
+                        try { await socket.SendAsync(question, IPAddress.IsLoopback(from) ? new IPEndPoint(from, to.Port) : to, cancel); }
+                        catch (SocketException) { /* not possible on this network, but another question may be */ }
+                    }
+
                     await Task.Delay(400, cancel);
                 }
             }, cancel);
@@ -79,7 +97,7 @@ public static class Discovery
                 try
                 {
                     var received = await socket.ReceiveAsync(cancel);
-                    if (Read(received.Buffer) is { } answer) found.Add(new FoundPc(RemoteStore.CleanName(answer.Name), answer.Fingerprint, received.RemoteEndPoint.Address.ToString()));
+                    if (read(socket, received) is { } answer) found.Add(answer);
                     if (found.Count >= 200) return found;
                 }
                 catch (SocketException) when (!cancel.IsCancellationRequested)
@@ -94,7 +112,7 @@ public static class Discovery
         }
     }
 
-    private static Answer? Read(byte[] data)
+    private static Answer? ReadAnswer(byte[] data)
     {
         try
         {

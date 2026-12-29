@@ -38,7 +38,7 @@ public sealed class RemoteChecks(Action<string, bool> check, string lab)
         [
             PairingAsync, WrongCodesAsync, CodeRunsOutAsync, SomeoneInTheMiddleAsync, FakeHelperAsync, StrangersAsync, DisconnectWhileWaitingAsync,
             EveryJobAsync, MadeUpRequestsAsync, NonsenseAsync, PauseAndRemoveAsync, LostConnectionAsync,
-            NewAddressAsync, RepairAsync, SeveralPcsAsync, RealPcAsync, AdministratorJobsAsync, HelperIsProtectedAsync, RealSetUpAsync
+            NewAddressAsync, new NearbyChecks(check).RunAsync, RepairAsync, SeveralPcsAsync, RealPcAsync, AdministratorJobsAsync, HelperIsProtectedAsync, RealSetUpAsync
         ];
 
         // Codes take a lot of calculating, on purpose. With too many parts at once, a slow computer would run into time limits.

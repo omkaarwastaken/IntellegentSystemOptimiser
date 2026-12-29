@@ -72,8 +72,9 @@ answer. The only exception is the start-up switches, which act at once because y
 
 Removes files you no longer need.
 
-- **Leftover files** are temporary files that apps left behind and nothing has touched for at least a week. They are
-  ticked for you. Cleaning them up **deletes them for good**. Click **See the files** to look first.
+- **Leftover files** are temporary files that apps left behind. They're listed once nothing has touched them for a week,
+  or for just a day if they're from before you last signed in to Windows. They are ticked for you. Cleaning them up
+  **deletes them for good**. Click **See the files** to look first.
 - **From your Downloads** lists files that are over 90 days old or over 100 MB, extra copies of the same file, and empty
   folders. Nothing here is ticked. Anything you tick goes to the **Recycle Bin**, and space is only freed when you empty
   the bin.
@@ -220,7 +221,7 @@ No such list can be perfect, so the golden rule still applies: if you don't reco
 | What you did | How to undo it |
 | --- | --- |
 | Removed something from Downloads | Open the **Recycle Bin**, right-click it, and choose **Restore**. |
-| Deleted leftover files | This can't be undone. They were temporary files unused for at least a week. |
+| Deleted leftover files | This can't be undone. They were temporary files unused for at least a day. |
 | Switched off a start-up app | Switch it back on in **Start up faster**, or in Task Manager under **Startup apps**. |
 | Closed an app | Open it again from the Start menu, or restart your PC. |
 | Removed an app | Search for it in the **Microsoft Store**. Anything saved inside it is gone, and retired apps may not be there. |
@@ -234,6 +235,7 @@ No such list can be perfect, so the golden rule still applies: if you don't reco
 | Your browser says the file isn't often downloaded | Choose to keep it, if you downloaded it from this page. |
 | The app won't open | Unpack the whole ZIP first, using **Extract All**. Don't open the app from inside the ZIP. |
 | The app won't open after you moved it | Put `UtilitySuite.exe` back with its other files, and use a shortcut instead. |
+| Your Temp folder still has files in it after a clean-up | That's normal. Newer files may belong to an app that's open. Restart your PC, then look again the next day. Empty folders go after a week. |
 | "Windows wasn't given permission" | Try again and choose **Yes**. If it wants a password, ask whoever set up the PC. |
 | "Windows couldn't fix everything" after a repair | Restart, check your internet connection, and try once more. If it keeps happening, ask someone for help. |
 | Your other PC isn't found when you add it | Check that it's on, on the same Wi-Fi, and that **Let another PC look after this one** is on there. Click **Look again**, or type the name shown under its code. |

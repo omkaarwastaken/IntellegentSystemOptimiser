@@ -160,7 +160,7 @@ public partial class MyPcsPage : UserControl
 
         var plan = pcs.Select(pc => $"•  {pc.Name}: {Words.Size(pc.Results.CleanUp!.LeftoverBytes)} in {Words.Count(pc.Results.CleanUp.LeftoverPaths.Count, "leftover item")}");
         if (!ConfirmDialog.Ask($"Free up space on {Words.Count(pcs.Count, "PC")}?",
-                string.Join("\n", plan) + "\n\nThese are temporary files that nothing has touched for at least a week. They'll be deleted for good. Downloads aren't touched, and anything in use is left alone.",
+                string.Join("\n", plan) + "\n\nThese are temporary files that nothing has touched for at least a day. They'll be deleted for good. Downloads aren't touched, and anything in use is left alone.",
                 "Clean up"))
         {
             return;

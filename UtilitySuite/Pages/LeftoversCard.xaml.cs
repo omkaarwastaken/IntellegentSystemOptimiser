@@ -12,7 +12,7 @@ public partial class LeftoversCard : UserControl
         InitializeComponent();
 
         SizeText.Text = Words.Size(scan.LeftoverBytes);
-        AboutText.Text = $"{Words.Count(scan.LeftoverPaths.Count, "temporary item")} that apps left behind and haven't touched for at least a week. Safe to remove.";
+        AboutText.Text = $"{Words.Count(scan.LeftoverPaths.Count, "temporary item")} that apps left behind, untouched for at least a day. Safe to remove.";
         Files.ItemsSource = scan.LeftoverPaths;
 
         Include.Checked += (_, _) => changed();

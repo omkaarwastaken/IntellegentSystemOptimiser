@@ -32,8 +32,9 @@ choose **Terminal (Admin)**, go to the main folder, and run the same command.
 ## Good to know
 
 - **Clean-up** only looks in your Temp folder, Downloads, and folders listed in `ScanRoots.txt`, which is created next to
-  the program. Temporary files must be untouched for 7 days, and downloads over 90 days old or over 100 MB. Only Temp
-  files are deleted outright; the rest goes to the Recycle Bin.
+  the program. Temporary files must be untouched for 7 days, or for 1 day if everything in the same folder inside Temp is
+  also from before you last signed in. Downloads must be over 90 days old or over 100 MB. Only Temp files are deleted
+  outright; the rest goes to the Recycle Bin.
 - **Services** are only offered from a short list of ones most PCs can do without, such as offline maps. They aren't asked
   about one by one, so read the list before typing `DISABLE`.
 - Windows, security, driver and unidentified programs are refused as start-up apps and when closing apps.

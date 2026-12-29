@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -60,6 +61,32 @@ namespace UtilitySuite.Shared.ProcessSafety
 
         public static bool? IsCritical(int processId) => WithProcess<bool?>(processId, handle =>
             IsProcessCritical(handle, out var critical) ? critical : null);
+
+        // When the person using this PC signed in: the start of the oldest program that's still open for them. Taken
+        // from the programs because shutting down and turning on again doesn't always reset Windows' own clock.
+        public static DateTime? GetSignInTime()
+        {
+            using var self = Process.GetCurrentProcess();
+            DateTime? oldest = null;
+
+            foreach (var process in Process.GetProcesses())
+            {
+                using (process)
+                {
+                    try
+                    {
+                        if (process.SessionId != self.SessionId) continue;
+                        if (oldest == null || process.StartTime < oldest) oldest = process.StartTime;
+                    }
+                    catch
+                    {
+                        // It closed while we were looking, or Windows won't say.
+                    }
+                }
+            }
+
+            return oldest;
+        }
 
         // Which program started which. Keys are process ids, values the id of the program that started them.
         public static Dictionary<int, int> GetParents()

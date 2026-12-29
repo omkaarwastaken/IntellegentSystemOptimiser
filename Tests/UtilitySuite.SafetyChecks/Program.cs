@@ -71,6 +71,10 @@ string Folder(Environment.SpecialFolder folder) => Environment.GetFolderPath(fol
 var labName = onlyMyPcs ? "UtilitySuite.SafetyChecks.MyPcs" : "UtilitySuite.SafetyChecks";
 var lab = Path.Combine(CleanupFolders.Temp, labName);
 var outside = Path.Combine(CleanupFolders.Temp, labName + ".Outside");
+
+// Temporary files are judged by the folder directly inside Temp that they're in, so these need folders of their own.
+var quiet = Path.Combine(CleanupFolders.Temp, labName + ".Quiet");
+var busy = Path.Combine(CleanupFolders.Temp, labName + ".Busy");
 RemoveLab();
 Directory.CreateDirectory(lab);
 Directory.CreateDirectory(outside);
@@ -94,6 +98,7 @@ void CheckThisPc()
     CheckUnsafeFoldersAreRefused();
     CheckFileLinks();
     CheckAgeRules();
+    CheckAbandonedFiles();
     CheckRemoval();
     CheckRunningPrograms();
     CheckClosingPrograms();
@@ -121,7 +126,7 @@ void MakeLink(string link, string target)
 
 void RemoveLab()
 {
-    foreach (var folder in new[] { lab, outside })
+    foreach (var folder in new[] { lab, outside, quiet, busy })
     {
         if (!Directory.Exists(folder)) continue;
 
@@ -225,6 +230,33 @@ void CheckAgeRules()
     Check("nor is an old-looking file that only just arrived", !found.Contains(unzippedToday));
     Check("nothing is ever found inside Windows",
         !found.Any(path => path.StartsWith(Folder(Environment.SpecialFolder.Windows), StringComparison.OrdinalIgnoreCase)));
+}
+
+// Apps can leave gigabytes behind in a day or two, so waiting a week isn't always needed.
+void CheckAbandonedFiles()
+{
+    var left = MakeFile(Path.Combine(quiet, "update.msi"), 2);
+    var leftDeeper = MakeFile(Path.Combine(quiet, "files", "more.dll"), 3);
+    var besideNew = MakeFile(Path.Combine(busy, "files", "two-days.tmp"), 2);
+    var oldBesideNew = MakeFile(Path.Combine(busy, "files", "month.tmp"), 30);
+    var brandNew = MakeFile(Path.Combine(busy, "new.tmp"), 0);
+
+    HashSet<string> Find(DateTime signedIn) =>
+        JunkFileEnumerator.FindJunkFiles(signedIn).Select(file => file.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    var found = Find(signedIn: DateTime.Now.AddHours(-1));
+    Check("files left behind before signing in are found within days", found.Contains(left) && found.Contains(leftDeeper));
+    Check("a file isn't when something else in its folder is new", !found.Contains(besideNew) && !found.Contains(brandNew));
+    Check("a file untouched for a week always is", found.Contains(oldBesideNew));
+
+    found = Find(signedIn: DateTime.Now.AddDays(-5));
+    Check("a file made since signing in may belong to an open app", !found.Contains(left) && !found.Contains(leftDeeper));
+
+    File.SetLastWriteTime(left, DateTime.Now.AddHours(-12));
+    found = Find(signedIn: DateTime.Now);
+    Check("signing in again doesn't make today's files leftovers", !found.Contains(left) && !found.Contains(leftDeeper));
+
+    Check("the time of signing in is before this program started", ProcessQuery.GetSignInTime() is { } time && time <= Process.GetCurrentProcess().StartTime);
 }
 
 void CheckRemoval()
